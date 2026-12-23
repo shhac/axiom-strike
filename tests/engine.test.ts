@@ -14,6 +14,7 @@ import { findLevel, LEVELS, TIERS, tuneLevel } from "../src/engine/levels";
 import { createRng } from "../src/engine/rng";
 import { solve } from "../src/engine/solver";
 import {
+  aimAt,
   applyActions,
   callerBot,
   mashAndCallBot,
@@ -207,6 +208,18 @@ describe("battle rules", () => {
     expect(act(state, { type: "endTurn" }).heroHp).toBe(96);
   });
 
+  it("an attack softened by a near miss can still be stopped by its exact number", () => {
+    const rigged = rig(start(), [3, 3, 3, 4, 1, 1], {
+      hp: 40,
+      maxHp: 40,
+      intent: { damage: 7, remaining: 7, turns: 1 },
+    });
+    const softened = act(rigged, aimAt(rigged, 0, "parry"), tap(0), tap(1), { type: "cast" });
+    expect(softened.enemies[0]!.intent.remaining).toBe(4);
+    const [stopped] = reduce(act(softened, tap(2), tap(3)), { type: "cast" });
+    expect(stopped?.event).toMatchObject({ type: "parry", exact: true, blocked: 4, counter: 10 });
+  });
+
   it("an unparried attack lands for its number when the countdown ends", () => {
     const rigged = rig(start(), [1, 1, 1], { intent: { damage: 9, remaining: 9, turns: 1 } });
     const steps = reduce(rigged, { type: "endTurn" });
@@ -238,6 +251,31 @@ describe("battle rules", () => {
   it("losing all health ends the battle", () => {
     const rigged = { ...rig(start(), [1, 1], { intent: { damage: 9, remaining: 9, turns: 1 } }), heroHp: 5 };
     expect(act(rigged, { type: "endTurn" }).phase).toBe("lost");
+  });
+
+  it("a battle is lost once, however many attacks land together", () => {
+    const opening = start();
+    const attacker = { ...opening.enemies[0]!, intent: { damage: 9, remaining: 9, turns: 1 } };
+    const cornered = { ...opening, heroHp: 5, enemies: [1, 2].map((id) => ({ ...attacker, id })) };
+    const events = reduce(cornered, { type: "endTurn" }).map((step) => step.event?.type);
+    expect(events).toEqual(["enemyAttack", "lost"]);
+  });
+
+  it("a hint starts the sum over when what is on the board cannot get there", () => {
+    const hinted = act(rig(start(), [9, 3, 4, 9], { weakness: 7 }), tap(0), { type: "hint" });
+    expect(hinted.equation.tiles).toEqual([]);
+    expect(hintNext(hinted)).toEqual({ tileId: 101, op: null });
+  });
+
+  it("a hint carries on from a sum that is already on its way", () => {
+    const hinted = act(rig(start(), [5, 2, 4, 3], { weakness: 7 }), tap(2), { type: "hint" });
+    expect(hinted.equation.tiles).toEqual([102]);
+    expect(hintNext(hinted)).toEqual({ tileId: 103, op: "+" });
+  });
+
+  it("a hint is forgotten once a sum is cast, so what follows is rated as the player's own", () => {
+    const rigged = rig(start(), [3, 4, 9, 9, 9], { weakness: 7, hp: 100, maxHp: 100 });
+    expect(act(rigged, { type: "hint" }, tap(0), tap(1), { type: "cast" }).hintPath).toBeNull();
   });
 
   it("a hint costs a charge and shows the path to the aimed number", () => {
@@ -322,7 +360,7 @@ describe("battle rules", () => {
     });
 
     it("tiles thrown away on a wrong parry count too, and so do two wrong answers in a row", () => {
-      const base = rig(start(), [3, 4, 1, 1, 2, 2], { weakness: 30 });
+      const base = rig(start(), [3, 4, 1, 1, 30, 30], { weakness: 50 });
       const enemy = base.enemies[0]!;
       const parrying = {
         ...base,
@@ -367,6 +405,12 @@ describe("battle rules", () => {
         hand: fresh.hand.map((tile, i) => (tile.used ? tile : { ...tile, value: i === unspent[0] ? 4 : 30 })),
       };
       expect(reduce(dryAgain, call).map((step) => step.event?.type)).toEqual(["sharpEye"]);
+    });
+
+    it("a used call stays used after an exact answer", () => {
+      const base = rig(start(), [3, 4, 9, 9, 9], { weakness: 7, hp: 100, maxHp: 100 });
+      const struck = act(base, call, tap(0), tap(1), { type: "cast" });
+      expect(reduce(struck, call)[0]?.event).toEqual({ type: "rejected", reason: "alreadyCalled" });
     });
 
     it("the call comes back when the next turn is dealt", () => {

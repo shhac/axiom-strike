@@ -195,6 +195,12 @@ describe("in battle", () => {
     expect(event(helmeted, cast)).toMatchObject({ helmet: "off", brainy: true, damage: 55 });
   });
 
+  it("caps at the hardest hit, for a sum of more numbers than there are names for", () => {
+    const four = [tap(0), op("+"), tap(1), op("+"), tap(2), op("+"), tap(3)];
+    const huge = applyActions(stage([1, 2, 3, 4, 2, 9, 9], 20), [...four, op("×"), tap(4)]);
+    expect(event(huge, cast)).toMatchObject({ exact: true, power: 6, damage: 80 });
+  });
+
   it("counters harder when a block needed brackets", () => {
     const state = stage([9, 7, 2, 1], 3, { intent: { damage: 8, remaining: 8, turns: 1 } });
     const aim: Action = { type: "aim", aim: { enemyId: state.enemies[0]!.id, kind: "parry" } };

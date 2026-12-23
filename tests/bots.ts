@@ -6,6 +6,7 @@ import {
   reduce,
   STRIKE_DAMAGE,
   type Action,
+  type AimKind,
   type BattleState,
   type Enemy,
 } from "../src/engine/battle";
@@ -32,6 +33,11 @@ const RIGGED_ID = 100;
 export const tap = (index: number): Action => ({ type: "tapTile", tileId: RIGGED_ID + index });
 export const op = (sign: Op): Action => ({ type: "tapOp", op: sign });
 export const cast: Action = { type: "cast" };
+/** Turns the player to the monster in this place in the line. */
+export const aimAt = (state: BattleState, index: number, kind: AimKind): Action => ({
+  type: "aim",
+  aim: { enemyId: state.enemies[index]!.id, kind },
+});
 
 const tileIndices = (state: BattleState, used: boolean) =>
   state.hand.flatMap((tile, index) => (tile.used === used ? [index] : []));

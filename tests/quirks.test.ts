@@ -4,7 +4,7 @@ import { canPair, dealHand, dealSwap } from "../src/engine/deal";
 import { findLevel, LEVELS, TIERS, tuneLevel } from "../src/engine/levels";
 import { createRng } from "../src/engine/rng";
 import { fractionLevels, separateAnswers } from "./helpers";
-import { applyActions, cast, op, openingState, rigState, solverBot, tap, winRate } from "./bots";
+import { aimAt, applyActions, cast, op, openingState, rigState, solverBot, tap, winRate } from "./bots";
 
 const act = (state: BattleState, ...actions: Action[]) => applyActions(state, actions);
 const events = (state: BattleState, action: Action) => reduce(state, action).map((step) => step.event?.type ?? null);
@@ -72,6 +72,24 @@ describe("a monster that hates plus", () => {
     expect(answerLeft(stuck)).toBeNull();
     expect(events(stuck, { type: "unfair" })).toEqual(["sharpEye"]);
     expect(events(stuck, { type: "hint" })).toEqual(["rejected"]);
+  });
+
+  it("makes a hint start over when the sum on the board already has the sign", () => {
+    const state = rig([5, 4, 3, 9, 1, 1, 1], { quirk: "noPlus", weakness: 6 }, "sub_1");
+    const built = act(state, aimAt(state, 1, "strike"), tap(0), op("+"), tap(1), aimAt(state, 0, "strike"));
+    const hinted = act(built, { type: "hint" });
+    expect(hinted.equation.tiles).toEqual([]);
+    expect(hinted.hintPath?.ops).toEqual(["-"]);
+  });
+
+  // The levels where some weakness can be made both with a plus and without one.
+  it.each(["big_1", "big_3", "frac_1", "frac_3"])("in %s a right call brings tiles that work without a plus", (id) => {
+    const level = findLevel(id);
+    const weakness = level.weakness.find((value) => value > 2 && canPair(level, value, "+"))!;
+    const stuck = rig([1, 1], { quirk: "noPlus", weakness }, id);
+    const seeds = Array.from({ length: 200 }, (_, index) => index + 1);
+    const useless = seeds.filter((seed) => answerLeft(act({ ...stuck, seed }, { type: "unfair" })) === null);
+    expect(useless).toEqual([]);
   });
 
   it("can block that monster's attack with any sign", () => {
