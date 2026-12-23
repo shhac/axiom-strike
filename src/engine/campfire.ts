@@ -1,6 +1,6 @@
 import { PASSAGES, type Passage } from "../content/passages";
 import { REGIONS, type LandId } from "./levels";
-import { MAX_ITEMS, type ReadingLevel, type Save } from "./progress";
+import { giveItems, landStars, type ReadingLevel, type Save } from "./progress";
 import type { Rng } from "./rng";
 import { rate } from "./skill";
 
@@ -28,13 +28,10 @@ const clampGrade = (grade: number) => Math.min(MAX_GRADE, Math.max(MIN_GRADE, gr
 const passageDifficulty = (grade: number) => 600 + 200 * grade;
 const gradeForRating = (rating: number) => (rating - 600) / 200;
 
-const hasStarsIn = (save: Save, family: LandId) =>
-  Object.keys(save.stars).some((levelId) => levelId.startsWith(`${family}_`));
-
 const mathsGrade = (save: Save): number =>
   Math.max(
     LAND_GRADE.add,
-    ...REGIONS.filter((region) => hasStarsIn(save, region.id)).map((region) => LAND_GRADE[region.id]),
+    ...REGIONS.filter((region) => landStars(save, region.id) > 0).map((region) => LAND_GRADE[region.id]),
   );
 
 export const readingGrade = (save: Save): number => {
@@ -77,13 +74,10 @@ export const rewardFor = (kind: AnswerKind, read: boolean): Reward => {
 export const finishReading = (save: Save, passageId: number, kind: AnswerKind, readMs: number): Save => {
   const passage = PASSAGES[passageId];
   if (!passage || save.stories <= 0) return save;
-  const reward = rewardFor(kind, wasRead(passage, readMs));
   const everyPassageRead = save.read.length + 1 >= PASSAGES.length;
   return {
-    ...save,
+    ...giveItems(save, rewardFor(kind, wasRead(passage, readMs))),
     stories: save.stories - 1,
-    potions: Math.min(MAX_ITEMS, save.potions + reward.potions),
-    scrolls: Math.min(MAX_ITEMS, save.scrolls + reward.scrolls),
     read: everyPassageRead ? [] : [...save.read, passageId],
     reading: rate(save.reading, passageDifficulty(passage.grade), SCORE[kind]),
   };

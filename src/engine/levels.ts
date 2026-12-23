@@ -35,7 +35,7 @@ export type Level = {
   /** The operator this level is teaching; dealt answers use it whenever they can. */
   focus: Op;
   /** The smallest step a number may be: 1 unless the land deals in halves (0.5) or quarters (0.25). */
-  grain?: number;
+  grain: number;
   /** Largest number that can appear on a tile. */
   tileMax: number;
   /** Numbers a weakness can be. */
@@ -94,7 +94,8 @@ const steps = (min: number, max: number, grain: number) => range(min / grain, ma
 const products = (maxFactor: number, limit = Infinity) =>
   [...new Set(range(2, maxFactor).flatMap((a) => range(2, maxFactor).map((b) => a * b)))].filter((n) => n <= limit);
 
-type Numbers = Pick<Level, "tileMax" | "weakness" | "attack" | "grain">;
+/** A land that counts in whole numbers leaves out the grain. */
+type Numbers = Pick<Level, "tileMax" | "weakness" | "attack"> & Partial<Pick<Level, "grain">>;
 
 /** Five steps per region, each a little bigger than the last. */
 const NUMBERS: Record<LandId, readonly Numbers[]> = {
@@ -220,6 +221,7 @@ export const LEVELS: readonly Level[] = REGIONS.flatMap((region) =>
     focus: region.focus,
     rage: region.id === "add" || region.id === "sub",
     waves: wavesFor(region, step),
+    grain: 1,
     ...numbers,
   })),
 );

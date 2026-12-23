@@ -1,6 +1,7 @@
 import type { Kit } from "./battle";
 import {
   findRegion,
+  FIRST_LEVEL,
   levelAt,
   LEVELS,
   perLand,
@@ -108,16 +109,15 @@ export const standAt = (save: Save, level: Level): Save =>
   save.heroAt === level.id ? save : { ...save, heroAt: level.id };
 
 /** Where the hero stands on the map; before anything has been played, at the very first level. */
-export const heroSpot = (save: Save): Level | undefined =>
-  LEVELS.find((level) => level.id === save.heroAt) ?? LEVELS[0];
+export const heroSpot = (save: Save): Level => LEVELS.find((level) => level.id === save.heroAt) ?? FIRST_LEVEL;
 
 /**
  * Where the hero should end up: once the level they stand at is beaten they move on to the next
  * one in that land if it has not been beaten yet, and otherwise stay put.
  */
-export const heroGoal = (save: Save): Level | undefined => {
+export const heroGoal = (save: Save): Level => {
   const spot = heroSpot(save);
-  if (!spot || starsFor(save, spot) === 0) return spot;
+  if (starsFor(save, spot) === 0) return spot;
   const next = levelAt(spot.region, spot.step + 1);
   return next && starsFor(save, next) === 0 ? next : spot;
 };
@@ -188,9 +188,14 @@ export const startDay = (save: Save, today: number): Save => {
   };
 };
 
-const gain = (count: number, more: number) => Math.min(MAX_ITEMS, count + more);
+/** Puts items in the bag, which holds only so many of each. */
+export const giveItems = (save: Save, { potions = 0, scrolls = 0 }: { potions?: number; scrolls?: number }): Save => ({
+  ...save,
+  potions: Math.min(MAX_ITEMS, save.potions + potions),
+  scrolls: Math.min(MAX_ITEMS, save.scrolls + scrolls),
+});
 
-export const addPotion = (save: Save): Save => ({ ...save, potions: gain(save.potions, 1) });
+export const addPotion = (save: Save): Save => giveItems(save, { potions: 1 });
 
 /* ---------- Star chests ---------- */
 
@@ -225,10 +230,8 @@ export const openChest = (save: Save, land: LandId): Save => {
   if (!chestReady(save, land)) return save;
   const prize = CHEST_PRIZES[save.chests[land]];
   return {
-    ...save,
+    ...giveItems(save, { potions: 1, scrolls: 1 }),
     chests: { ...save.chests, [land]: save.chests[land] + 1 },
-    potions: gain(save.potions, 1),
-    scrolls: gain(save.scrolls, 1),
     tileStyle: prize === "style" ? land : save.tileStyle,
     pet: prize === "pet" ? land : save.pet,
   };
@@ -298,7 +301,7 @@ export const recordPractice = (save: Save, score: number, day: number): Save => 
 export const recordWords = (save: Save, answers: readonly WordAnswer[], day: number): Save => {
   const played = { ...markPlayed(save, day), wordLab: learn(save.wordLab, answers) };
   if (played.daily.words || rightCount(answers) < WORDS_PRIZE_SCORE) return played;
-  return { ...played, scrolls: gain(played.scrolls, 1), daily: { ...played.daily, words: true } };
+  return { ...giveItems(played, { scrolls: 1 }), daily: { ...played.daily, words: true } };
 };
 
 /** A cave keeps its best stars beside the level stars. Its first clear gives a potion and a scroll. */
@@ -306,5 +309,5 @@ export const recordCave = (save: Save, caveKey: string, stars: number): Save => 
   const before = save.stars[caveKey] ?? 0;
   if (stars <= before) return save;
   const kept = { ...save, stars: { ...save.stars, [caveKey]: stars } };
-  return before > 0 ? kept : { ...kept, potions: gain(kept.potions, 1), scrolls: gain(kept.scrolls, 1) };
+  return before > 0 ? kept : giveItems(kept, { potions: 1, scrolls: 1 });
 };

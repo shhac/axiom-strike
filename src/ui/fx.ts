@@ -5,7 +5,7 @@ import type { HeroPose } from "./assets";
 import { playMusic, playSfx } from "./audio";
 import { petCheers, petCowers, petFeels } from "./petMood";
 import { burst, enemyNode, find, flash, float, heroNode, knockOut, lunge, shake, wait } from "./motion";
-import { REFUSALS } from "./sums/SumPanel";
+import { REFUSALS } from "./sums/refusals";
 
 export const heroPose = signal<HeroPose>("idle");
 export const banner = signal<string | null>(null);

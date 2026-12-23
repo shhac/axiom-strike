@@ -17,7 +17,7 @@ const LAST_SECONDS = 5;
 /** Numbers from wherever the hero is on the map, at the size the game would pick for a battle there. */
 const practiceLevel = () => {
   const level = heroSpot(save.value);
-  return level ? tuneLevel(level, tierFor(save.value, level)) : null;
+  return tuneLevel(level, tierFor(save.value, level));
 };
 
 /** Seconds left, counted from when `running` turned true; `done` fires once at zero. */
@@ -83,24 +83,20 @@ const Done = (props: { score: number; best: boolean; prize: boolean; again: () =
 );
 
 export const PracticeGame = () => {
-  const [level] = useState(practiceLevel);
+  const [practice, setPractice] = useState<Practice>(() => newPractice(practiceLevel(), randomSeed()));
   const [phase, setPhase] = useState<Phase>("ready");
-  const [practice, setPractice] = useState<Practice | null>(() => (level ? newPractice(level, randomSeed()) : null));
   const [outcome, setOutcome] = useState({ best: false, prize: false });
   const { hint, say } = useHint();
-  const score = useRef(0);
-  score.current = practice?.score ?? 0;
+  const { level, score } = practice;
 
   const finish = () => {
     const before = save.value;
-    updateSave((current) => recordPractice(current, score.current, localDay()));
-    setOutcome({ best: score.current > before.practiceBest, prize: save.value.potions > before.potions });
+    updateSave((current) => recordPractice(current, score, localDay()));
+    setOutcome({ best: score > before.practiceBest, prize: save.value.potions > before.potions });
     playSfx("jingle_victory");
     setPhase("done");
   };
   const left = useCountdown(phase === "running", finish);
-
-  if (!level || !practice) return null;
 
   const fire = () => {
     const shot = shoot(practice);
@@ -125,9 +121,9 @@ export const PracticeGame = () => {
             <img src={icon("hourglass")} alt="" />
             {left}
           </span>
-          <span class="practice-points" data-score={practice.score} key={practice.score}>
+          <span class="practice-points" data-score={score} key={score}>
             <img src={icon("target")} alt="" />
-            {practice.score}
+            {score}
           </span>
         </div>
         <BackToCamp />
@@ -149,7 +145,7 @@ export const PracticeGame = () => {
         cast={{ label: "SHOOT!", icon: "target", go: fire }}
       />
       {phase === "ready" && <Ready start={() => setPhase("running")} />}
-      {phase === "done" && <Done score={practice.score} {...outcome} again={again} />}
+      {phase === "done" && <Done score={score} {...outcome} again={again} />}
     </div>
   );
 };

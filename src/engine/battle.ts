@@ -1,8 +1,9 @@
-import { canPair, dealHand, dealSwap, grainOf } from "./deal";
+import { canPair, dealHand, dealSwap } from "./deal";
 import {
   boardTotal,
   boardTotals,
   clearBoard,
+  emptied,
   EMPTY_EQUATION,
   freshTiles,
   pickOp,
@@ -203,7 +204,7 @@ export const targetOf = (enemy: Enemy, kind: AimKind): number =>
   kind === "strike" ? enemy.weakness : enemy.intent.damage;
 
 export const aimTarget = (state: BattleState): number | null => {
-  const enemy = state.enemies.find((candidate) => candidate.id === state.aim?.enemyId);
+  const enemy = aimedEnemy(state);
   return enemy && state.aim ? targetOf(enemy, state.aim.kind) : null;
 };
 
@@ -429,21 +430,26 @@ const settle = (state: BattleState, enemyId: number): Step[] => {
 };
 
 /** One step off the number: one away, or a half or a quarter away where the land counts in those. */
-export const isNearMiss = (distance: number, level: Level) => distance === grainOf(level);
+export const isNearMiss = (distance: number, level: Level) => distance === level.grain;
 
 const strikeDamage = (distance: number, power: number, level: Level): number => {
   if (distance === 0) return STRIKE_DAMAGE[Math.min(power, 5)] ?? 0;
   return isNearMiss(distance, level) ? NEAR_MISS_DAMAGE : 0;
 };
 
+type HelmetHit = { stopped: boolean; change?: Partial<Pick<Enemy, "quirk" | "dents">>; shown?: "dent" | "off" };
+
 /**
- * What an exact hit does to a helmet. Two numbers only dent it, and the second dent knocks it
- * off, so short sums still get through, just more slowly. Three or more knock it off at once.
+ * What a hit does to a helmet, and whether the helmet stops its damage. Two numbers only dent it,
+ * and the second dent knocks it off, so short sums still get through, just more slowly. Three or
+ * more smash it off at once, and only they hurt.
  */
-const helmetHit = (enemy: Enemy, exact: boolean, smashes: boolean): "dent" | "off" | "holds" | null => {
-  if (enemy.quirk !== "helmet") return null;
-  if (!exact) return "holds";
-  return smashes || enemy.dents + 1 >= HELMET_DENTS ? "off" : "dent";
+const helmetHit = ({ quirk, dents }: Enemy, exact: boolean, power: number): HelmetHit => {
+  if (quirk !== "helmet") return { stopped: false };
+  if (!exact) return { stopped: true };
+  if (power >= HELMET_BREAKER) return { stopped: false, change: { quirk: null }, shown: "off" };
+  if (dents + 1 >= HELMET_DENTS) return { stopped: true, change: { quirk: null }, shown: "off" };
+  return { stopped: true, change: { dents: dents + 1 }, shown: "dent" };
 };
 
 /** After an exact hit it survived, a monster moves its weakness to a number that suits whatever quirk it has left. */
@@ -474,17 +480,10 @@ type Sum = { total: number; power: number; brackets: boolean };
 const strike = (state: BattleState, enemy: Enemy, { total, power, brackets }: Sum): Step[] => {
   const distance = Math.abs(total - enemy.weakness);
   const exact = distance === 0;
-  // A helmet stops everything except the exact sum of three numbers or more that smashes it off.
-  const smashes = exact && power >= HELMET_BREAKER;
-  const helmet = helmetHit(enemy, exact, smashes);
-  const damage = helmet !== null && !smashes ? 0 : strikeDamage(distance, power, state.level);
-  const hit = updateEnemy(state, enemy.id, (e) => ({
-    ...e,
-    hp: Math.max(0, e.hp - damage),
-    quirk: helmet === "off" ? null : e.quirk,
-    dents: helmet === "dent" ? e.dents + 1 : e.dents,
-  }));
-  const dealt = helmet === "dent" || helmet === "off" ? { helmet } : {};
+  const helmet = helmetHit(enemy, exact, power);
+  const damage = helmet.stopped ? 0 : strikeDamage(distance, power, state.level);
+  const hit = updateEnemy(state, enemy.id, (e) => ({ ...e, hp: Math.max(0, e.hp - damage), ...helmet.change }));
+  const dealt = helmet.shown ? { helmet: helmet.shown } : {};
   const brainy = exact && brackets;
   const struck: Step = {
     state: hit,
@@ -674,7 +673,7 @@ const hint = (state: BattleState): Step[] => {
   if (!fresh) return reject(state, "noExact");
 
   // If what is on the board cannot lead to the answer, the hint starts the equation over.
-  const base = continued ? state : lastState(clear(state), state);
+  const base = continued ? state : { ...state, ...emptied(state) };
   const tiles = fresh.tiles.flatMap((index) => state.hand[index]?.id ?? []);
   const path: Solution = { tiles, ops: fresh.ops };
   return quiet({ ...base, hints: state.hints - 1, hintPath: path });
@@ -715,7 +714,7 @@ const unfair = (state: BattleState): Step[] => {
   const target = aimTarget(state);
   if (target === null) return reject(state, "noAim");
 
-  const cleared: BattleState = { ...lastState(clear(state), state), hintPath: null };
+  const cleared: BattleState = { ...state, ...emptied(state), hintPath: null };
   const missed = fairSum(cleared, target);
   if (missed !== null) return [{ state: { ...cleared, called: true, missed }, event: { type: "lookAgain" } }];
   const swapped = unspentPlaces(cleared).length;

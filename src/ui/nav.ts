@@ -17,7 +17,7 @@ export const screen = signal<Screen>(levelParam ? "battle" : "title");
 export const settingsOpen = signal(false);
 
 /** Which map is showing: the first four lands or the far ones. It opens on the hero's. */
-export const mapPage = signal(findRegion(heroSpot(save.value)?.region ?? "add").page);
+export const mapPage = signal(findRegion(heroSpot(save.value).region).page);
 
 /** What is open at the camp; null is the camp itself, with a button for each. */
 export type Activity = "story" | "practice" | "words" | "book" | "gear";

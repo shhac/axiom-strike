@@ -14,7 +14,7 @@ export type Equation = { tiles: number[]; ops: Op[]; pendingOp: Op | null };
 export type Board = { hand: Tile[]; equation: Equation };
 
 /** The signs on offer, and what counts as a friendly running total (1 for whole numbers). */
-export type BoardRules = { ops: readonly Op[]; grain?: number };
+export type BoardRules = { ops: readonly Op[]; grain: number };
 
 export const EMPTY_EQUATION: Equation = { tiles: [], ops: [], pendingOp: null };
 
@@ -26,7 +26,7 @@ export const boardValues = ({ hand, equation }: Board): number[] =>
   equation.tiles.map((id) => hand.find((tile) => tile.id === id)?.value ?? 0);
 
 /** Running totals after each tile of the equation; empty if nothing is placed. */
-export const boardTotals = (board: Board, grain = 1): number[] =>
+export const boardTotals = (board: Board, grain: number): number[] =>
   boardValues(board).reduce<number[]>((totals, value, index) => {
     if (index === 0) return [value];
     const op = board.equation.ops[index - 1];
@@ -35,7 +35,7 @@ export const boardTotals = (board: Board, grain = 1): number[] =>
     return [...totals, applyStep(previous, { op, value }, grain) ?? previous];
   }, []);
 
-export const boardTotal = (board: Board, grain = 1): number | null => boardTotals(board, grain).at(-1) ?? null;
+export const boardTotal = (board: Board, grain: number): number | null => boardTotals(board, grain).at(-1) ?? null;
 
 const MIN_POWER = 2;
 
@@ -68,7 +68,7 @@ export const sumPower = (totals: readonly number[], ops: readonly Op[]): number 
 export type Refusal = "needOperator" | "badStep";
 
 /** The board with the tile added to the sum, why it cannot be, or null if the tile is not free. */
-export const placeTile = (board: Board, tileId: number, { ops, grain = 1 }: BoardRules): Board | Refusal | null => {
+export const placeTile = (board: Board, tileId: number, { ops, grain }: BoardRules): Board | Refusal | null => {
   const tile = board.hand.find((candidate) => candidate.id === tileId);
   if (!tile || tile.used) return null;
   const { equation } = board;

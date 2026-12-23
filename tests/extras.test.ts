@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeTile, type Board } from "../src/engine/board";
+import { placeTile, type Board, type BoardRules } from "../src/engine/board";
 import { caveLevel, caveRiddles, caveStars, CAVE_ROUNDS, isRight } from "../src/engine/cave";
 import { applyStep } from "../src/engine/equation";
 import { showNumber } from "../src/engine/fractions";
@@ -31,10 +31,7 @@ import { WORD_PARTS } from "../src/content/wordParts";
 import { separateAnswers } from "./helpers";
 
 /** Places the two tiles of the first exact pair for `target` that is still free. */
-const placePair = <T extends Board & { level: { ops: readonly ("+" | "-" | "×" | "÷")[]; grain?: number } }>(
-  board: T,
-  target: number,
-): T => {
+const placePair = <T extends Board & { level: BoardRules }>(board: T, target: number): T => {
   const free = board.hand.filter((tile) => !tile.used);
   const { ops, grain } = board.level;
   const found = free.flatMap((a) =>

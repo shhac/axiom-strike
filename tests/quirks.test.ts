@@ -295,7 +295,7 @@ describe("lucky monster", () => {
 describe("fractions", () => {
   it("only ever deals halves or quarters, and keeps health whole", () => {
     fractionLevels().forEach((level) => {
-      const grain = level.grain ?? 1;
+      const { grain } = level;
       const state = openingState(level, 5);
       expect(state.hand.every((tile) => Number.isInteger(tile.value / grain) && tile.value > 0)).toBe(true);
       expect(level.attack.every(Number.isInteger)).toBe(true);

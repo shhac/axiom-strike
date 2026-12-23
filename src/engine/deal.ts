@@ -38,9 +38,6 @@ const PAIR_FOR: Record<Op, (rng: Rng, target: number, tileMax: number) => Pair |
   },
 };
 
-/** The smallest step a number may be in this level: 1 unless it deals in halves or quarters. */
-export const grainOf = (level: Level) => level.grain ?? 1;
-
 /** Adding and taking away work the same counted in halves or quarters; times and divide do not. */
 const SCALES: readonly Op[] = ["+", "-"];
 
@@ -49,7 +46,7 @@ const SCALES: readonly Op[] = ["+", "-"];
  * halves or quarters are dealt in units of their grain, so the same whole-number rules apply.
  */
 const pairWith = (rng: Rng, level: Level, op: Op, target: number): Pair | null => {
-  const grain = grainOf(level);
+  const { grain } = level;
   if (grain !== 1 && !SCALES.includes(op)) return null;
   const pair = PAIR_FOR[op](rng, target / grain, level.tileMax / grain);
   return pair && [pair[0] * grain, pair[1] * grain];
@@ -80,7 +77,7 @@ export const canPair = (level: Level, target: number, banned?: Op): boolean =>
   pairFor(createRng(1), level, target, banned) !== null;
 
 const splitTile = (rng: Rng, level: Level, value: number): Pair | null => {
-  const grain = grainOf(level);
+  const { grain } = level;
   const units = value / grain;
   if (units < 2) return null;
   const a = rng.int(1, units - 1);
@@ -101,7 +98,7 @@ const longerWay = (rng: Rng, level: Level, { pair: [a, b], op }: Answer): Pair |
 
 /** `count` spare tiles of any size the level allows. */
 export const filler = (rng: Rng, level: Level, count: number): number[] => {
-  const grain = grainOf(level);
+  const { grain } = level;
   return Array.from({ length: Math.max(0, count) }, () => rng.int(1, level.tileMax / grain) * grain);
 };
 

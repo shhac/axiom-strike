@@ -150,9 +150,7 @@ export const Land = ({ region, progress, shownStars, flying, say }: LandProps) =
         <NodeButton key={level.id} level={level} current={level.id === current?.id} progress={progress} />
       ))}
       {!open && <LandLock region={region} progress={progress} />}
-      {heroFrom && heroTo && heroFrom.region === region.id && (
-        <MapHero from={heroFrom} to={heroTo} pet={progress.pet} />
-      )}
+      {heroFrom.region === region.id && <MapHero from={heroFrom} to={heroTo} pet={progress.pet} />}
       {flying &&
         Array.from({ length: flying.count }, (_, index) => (
           <img

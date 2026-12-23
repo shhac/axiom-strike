@@ -3,13 +3,8 @@ import { boardTotal, pickOp, placeTile, undoLast, type Board, type Refusal } fro
 import type { Level } from "../../engine/levels";
 import { icon } from "../assets";
 import { playSfx } from "../audio";
+import { REFUSALS } from "./refusals";
 import { CastButton, EquationBox, handRowClass, OpRow, TileRow } from "./SumBoard";
-
-/** What to say when a tile or sign cannot go where it was put. The battle says the same. */
-export const REFUSALS: Record<Refusal, string> = {
-  needOperator: "Pick a sign first",
-  badStep: "That can't go below zero or split unevenly",
-};
 
 type SumPanelProps = {
   board: Board;
@@ -18,9 +13,8 @@ type SumPanelProps = {
   target: number | null;
   change: (next: Board) => void;
   refuse: (why: string) => void;
-  /** What sits in the top-left and bottom-left corners, where a battle has Unfair and Hint. */
+  /** What sits in the top-left corner, where a battle has Unfair. */
   corner: ComponentChildren;
-  below?: ComponentChildren;
   cast: { label: string; icon: string; go: () => void };
 };
 
@@ -28,7 +22,7 @@ type SumPanelProps = {
  * The battle's control panel without the battle: a sum to build, the tiles and signs to build it
  * from, and one big button to try it. The mini games share it so they feel like the fights.
  */
-export const SumPanel = ({ board, level, target, change, refuse, corner, below, cast }: SumPanelProps) => {
+export const SumPanel = ({ board, level, target, change, refuse, corner, cast }: SumPanelProps) => {
   const apply = (next: Board | Refusal | null, sound: "tile_tap" | "tile_undo" = "tile_tap") => {
     if (next === null) return;
     if (typeof next === "string") {
@@ -51,7 +45,6 @@ export const SumPanel = ({ board, level, target, change, refuse, corner, below, 
           </button>
         </div>
         <div class={handRowClass(level.ops)}>
-          {below}
           <TileRow hand={board.hand} onTap={(tileId) => apply(placeTile(board, tileId, level))} />
           <OpRow ops={level.ops} pending={board.equation.pendingOp} onTap={(op) => apply(pickOp(board, op, level))} />
         </div>

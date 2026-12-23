@@ -1,4 +1,3 @@
-import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { boardValues, type Board, type Tile } from "../../engine/board";
 import { bracketEnds, type Op } from "../../engine/equation";
@@ -24,11 +23,10 @@ type EquationProps = {
   total: number | null;
   /** The number being made; the total lights up when it matches. */
   target: number | null;
-  children?: ComponentChildren;
 };
 
 /** The sum being built, written out with brackets, and its running total. */
-export const EquationBox = ({ board, total, target, children }: EquationProps) => {
+export const EquationBox = ({ board, total, target }: EquationProps) => {
   const placed = boardValues(board);
   const { ops, pendingOp } = board.equation;
   const exact = total !== null && total === target;
@@ -37,9 +35,7 @@ export const EquationBox = ({ board, total, target, children }: EquationProps) =
   return (
     <div class="equation" aria-live="polite">
       {placed.length === 0 && (
-        <span class="equation-empty">
-          {children ?? `Tap numbers to make ${target === null ? "it" : showNumber(target)}`}
-        </span>
+        <span class="equation-empty">Tap numbers to make {target === null ? "it" : showNumber(target)}</span>
       )}
       <div class="eq-room">
         <div class="eq-terms" ref={terms}>

@@ -12,12 +12,12 @@ import { press } from "./press";
 import { save, updateSave } from "./save";
 import { randomSeed } from "./seed";
 
-type Said = { possible: boolean; right: boolean };
+type VerdictProps = { riddle: Riddle; right: boolean; next: () => void; last: boolean };
 
 /** After an answer: whether it was right, and one way to make the number if there is one. */
-const Verdict = ({ riddle, said, next, last }: { riddle: Riddle; said: Said; next: () => void; last: boolean }) => (
-  <div class={`cave-verdict ${said.right ? "is-right" : "is-wrong"}`} data-verdict={said.right ? "right" : "wrong"}>
-    <b>{said.right ? "Sharp eye!" : "Not this time"}</b>
+const Verdict = ({ riddle, right, next, last }: VerdictProps) => (
+  <div class={`cave-verdict ${right ? "is-right" : "is-wrong"}`} data-verdict={right ? "right" : "wrong"}>
+    <b>{right ? "Sharp eye!" : "Not this time"}</b>
     {riddle.answer ? (
       <span class="cave-way">
         It can be made:
@@ -61,21 +61,22 @@ export const CaveScreen = () => {
   const [riddles, setRiddles] = useState(() => caveRiddles(level, randomSeed()));
   const [round, setRound] = useState(0);
   const [right, setRight] = useState(0);
-  const [said, setSaid] = useState<Said | null>(null);
+  /** Whether the answer just given was right; null while the riddle is still open. */
+  const [verdict, setVerdict] = useState<boolean | null>(null);
   const [firstClear] = useState(() => !save.value.stars[caveId(land)]);
   const riddle = riddles[round];
   const finished = round >= riddles.length;
 
   const answer = (possible: boolean) => {
-    if (!riddle || said) return;
+    if (!riddle || verdict !== null) return;
     const correct = isRight(riddle, possible);
     playSfx(correct ? "reward" : "miss");
-    setSaid({ possible, right: correct });
+    setVerdict(correct);
     if (correct) setRight(right + 1);
   };
 
   const next = () => {
-    setSaid(null);
+    setVerdict(null);
     setRound(round + 1);
     if (round + 1 < riddles.length) return;
     playSfx("jingle_victory");
@@ -119,8 +120,8 @@ export const CaveScreen = () => {
                 ))}
               </span>
             </div>
-            {said ? (
-              <Verdict riddle={riddle} said={said} next={next} last={round + 1 >= riddles.length} />
+            {verdict !== null ? (
+              <Verdict riddle={riddle} right={verdict} next={next} last={round + 1 >= riddles.length} />
             ) : (
               <div class="cave-answers">
                 <button class="btn btn-wide btn-go" data-answer="yes" onClick={() => answer(true)}>
