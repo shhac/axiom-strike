@@ -4,7 +4,7 @@ import { newPractice, PRACTICE_SECONDS, shoot, skipTarget, type Practice } from 
 import { heroSpot, recordPractice, tierFor } from "../../engine/progress";
 import { icon } from "../assets";
 import { playSfx } from "../audio";
-import { CampButton } from "../common";
+import { BackToCamp } from "../common";
 import { press } from "../press";
 import { localDay, save, updateSave } from "../save";
 import { SumPanel } from "../sums/SumPanel";
@@ -46,7 +46,7 @@ const useCountdown = (running: boolean, done: () => void) => {
 
 type Phase = "ready" | "running" | "done";
 
-const Ready = ({ start, back }: { start: () => void; back: () => void }) => (
+const Ready = ({ start }: { start: () => void }) => (
   <div class="overlay" data-phase="practice-ready">
     <div class="result">
       <img class="chest-open" src={icon("target")} alt="" />
@@ -54,7 +54,6 @@ const Ready = ({ start, back }: { start: () => void; back: () => void }) => (
       <p>Make as many numbers as you can in {PRACTICE_SECONDS} seconds. Three numbers in a sum scores double!</p>
       <p class="practice-best">Best so far: {save.value.practiceBest}</p>
       <div class="result-buttons">
-        <CampButton back={back} />
         <button class="btn btn-wide btn-go" data-action="start" onClick={press(start)}>
           Start!
         </button>
@@ -63,7 +62,7 @@ const Ready = ({ start, back }: { start: () => void; back: () => void }) => (
   </div>
 );
 
-const Done = (props: { score: number; best: boolean; prize: boolean; again: () => void; back: () => void }) => (
+const Done = (props: { score: number; best: boolean; prize: boolean; again: () => void }) => (
   <div class="overlay" data-result="practice">
     <div class="result">
       <h1>{props.best ? "New best!" : "Time!"}</h1>
@@ -75,7 +74,6 @@ const Done = (props: { score: number; best: boolean; prize: boolean; again: () =
         </span>
       )}
       <div class="result-buttons">
-        <CampButton back={props.back} />
         <button class="btn btn-wide btn-go" data-action="retry" onClick={press(props.again)}>
           Again
         </button>
@@ -84,7 +82,7 @@ const Done = (props: { score: number; best: boolean; prize: boolean; again: () =
   </div>
 );
 
-export const PracticeGame = ({ back }: { back: () => void }) => {
+export const PracticeGame = () => {
   const [level] = useState(practiceLevel);
   const [phase, setPhase] = useState<Phase>("ready");
   const [practice, setPractice] = useState<Practice | null>(() => (level ? newPractice(level, randomSeed()) : null));
@@ -132,9 +130,7 @@ export const PracticeGame = ({ back }: { back: () => void }) => {
             {practice.score}
           </span>
         </div>
-        <button class="btn btn-icon lock-back" data-action="camp" aria-label="Back to camp" onClick={press(back)}>
-          <img src={icon("undo")} alt="" />
-        </button>
+        <BackToCamp />
         <img class="practice-target" key={practice.made} src={icon("target")} alt="" />
         {hint && <div class="toast">{hint}</div>}
       </div>
@@ -152,8 +148,8 @@ export const PracticeGame = ({ back }: { back: () => void }) => {
         }
         cast={{ label: "SHOOT!", icon: "target", go: fire }}
       />
-      {phase === "ready" && <Ready start={() => setPhase("running")} back={back} />}
-      {phase === "done" && <Done score={practice.score} {...outcome} again={again} back={back} />}
+      {phase === "ready" && <Ready start={() => setPhase("running")} />}
+      {phase === "done" && <Done score={practice.score} {...outcome} again={again} />}
     </div>
   );
 };

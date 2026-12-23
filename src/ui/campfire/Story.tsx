@@ -4,7 +4,7 @@ import { answersFor, finishReading, rewardFor, wasRead, type Answer, type Reward
 import { createRng } from "../../engine/rng";
 import { icon } from "../assets";
 import { playSfx } from "../audio";
-import { MapButton, Prizes } from "../common";
+import { OnToMap, Prizes } from "../common";
 import { petCheers, petDances } from "../petMood";
 import { save, updateSave } from "../save";
 import { useReadingClock } from "./readingClock";
@@ -78,7 +78,13 @@ const AskCard = (props: {
   <div class="scroll-card" data-phase="ask">
     <div class="scroll-top">
       <p class="scroll-question">{props.passage.question}</p>
-      <Prizes lead="Win" />
+      <div class="scroll-side">
+        <Prizes lead="Win" />
+        <button class="btn read-again" data-action="read-again" onClick={props.back}>
+          <img src={icon("book")} alt="" />
+          Read it again
+        </button>
+      </div>
     </div>
     <div class="answers">
       {props.answers.map((choice) => (
@@ -86,10 +92,6 @@ const AskCard = (props: {
           {choice.text}
         </button>
       ))}
-      <button class="btn answer answer-back" data-action="read-again" onClick={props.back}>
-        <img src={icon("book")} alt="" />
-        Read it again
-      </button>
     </div>
   </div>
 );
@@ -102,11 +104,12 @@ const DoneCard = (props: { passage: Passage; picked: Answer; reward: Reward; ano
     </p>
     <RewardLine reward={props.reward} kind={props.picked.kind} />
     <div class="result-buttons">
-      <MapButton />
-      {save.value.stories > 0 && (
+      {save.value.stories > 0 ? (
         <button class="btn btn-wide btn-go" data-action="another" onClick={props.another}>
           Another story
         </button>
+      ) : (
+        <OnToMap />
       )}
     </div>
   </div>

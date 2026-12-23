@@ -1,6 +1,6 @@
 import { prizeWon, type Save } from "../../engine/progress";
 import { icon } from "../assets";
-import { MapButton, Prizes } from "../common";
+import { Prizes } from "../common";
 import type { Activity } from "../nav";
 import { press } from "../press";
 import { PAGES } from "./Book";
@@ -60,9 +60,6 @@ export const Hub = ({ save, open }: { save: Save; open: (activity: Activity) => 
       <Card activity="gear" art="paw" title="Pets and tiles" open={open}>
         Choose your look
       </Card>
-    </div>
-    <div class="result-buttons">
-      <MapButton />
     </div>
   </div>
 );

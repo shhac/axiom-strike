@@ -64,7 +64,11 @@ const screenshots = (page, prefix) => {
   return { shot, shotOnce };
 };
 
-/** Visible buttons smaller than a fingertip, and whether the page scrolls: checked on every screen. */
+/**
+ * Checked on every screen: visible buttons smaller than a fingertip, a way out that has strayed from
+ * its corner or a button that goes back among the answers (a quick tapper would hit either), and
+ * whether the page scrolls.
+ */
 const layoutProblems = (page, where) =>
   page.evaluate(
     ({ where, min }) => {
@@ -75,10 +79,17 @@ const layoutProblems = (page, where) =>
         .map(
           ({ label, box }) => `${where}: small button "${label}" ${Math.round(box.width)}x${Math.round(box.height)}`,
         );
+      const strayed = [...document.querySelectorAll("[data-action=camp], [data-action=map]:not(.btn-go)")]
+        .map((b) => b.getBoundingClientRect())
+        .filter((box) => box.left > min || box.top > min)
+        .map((box) => `${where}: the way out is at ${Math.round(box.left)},${Math.round(box.top)}, not in the corner`);
+      const amongAnswers = [...document.querySelectorAll(".answers [data-action]")].map(
+        (b) => `${where}: "${b.textContent}" sits among the answers`,
+      );
       const root = document.documentElement;
       const overflow =
         root.scrollWidth > innerWidth || root.scrollHeight > innerHeight ? [`${where}: page overflows`] : [];
-      return [...small, ...overflow];
+      return [...small, ...strayed, ...amongAnswers, ...overflow];
     },
     { where, min: MIN_TOUCH },
   );

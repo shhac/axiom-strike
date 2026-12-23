@@ -164,6 +164,14 @@
   pointer-events: none;
 }
 
+/* The way out of a screen. Above any panel laid over that screen, so it stays put and still works. */
+.back {
+  position: absolute;
+  z-index: 2;
+  top: 0.6rem;
+  left: max(0.6rem, env(safe-area-inset-left));
+}
+
 /* ---------- Pause and potion buttons ---------- */
 
 /* Kept after the panel styles, not with the rest of the HUD: they restyle `.btn`, so they must come later. */

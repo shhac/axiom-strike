@@ -15,15 +15,18 @@
 
 .campfire-head {
   position: absolute;
-  top: 0.8rem;
-  left: max(0.9rem, env(safe-area-inset-left));
+  top: 0.6rem;
+  left: max(0.6rem, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  align-items: flex-start;
+  gap: 0.7rem;
 }
 
+/* Beside the back button, which shares this corner. */
 .campfire-head h1 {
-  margin: 0;
+  margin: 0 0 0 4rem;
+  line-height: 3.2rem;
   font-size: 1.5rem;
   color: var(--gold);
   text-shadow: 0 0.16rem 0 var(--ink);
@@ -123,11 +126,29 @@
   text-align: center;
 }
 
-.answer-back {
+/* A fifth answer sits centred under the other four, not beside a gap. */
+.answers .answer:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 0.3rem);
+}
+
+.scroll-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.read-again {
+  padding: 0 0.7rem;
+  font-size: 0.8rem;
+  color: var(--cream);
   background: #8a6a3a;
 }
 
-.answer-back img {
+.read-again img {
   width: 1.5rem;
   height: 1.5rem;
 }

@@ -6,8 +6,8 @@ import { recordCave } from "../engine/progress";
 import { writeSolution } from "../engine/solver";
 import { icon } from "./assets";
 import { playMusic, playSfx } from "./audio";
-import { MapButton, Num, Pips, Prizes, Stars } from "./common";
-import { goTo, visiting } from "./nav";
+import { BackToMap, Num, Pips, Prizes, Stars } from "./common";
+import { visiting } from "./nav";
 import { press } from "./press";
 import { save, updateSave } from "./save";
 import { randomSeed } from "./seed";
@@ -44,7 +44,6 @@ const Finished = ({ right, firstClear, again }: { right: number; firstClear: boo
         <Stars count={stars} label stagger />
         {firstClear && stars > 0 && <Prizes lead="First clear! You win" />}
         <div class="result-buttons">
-          <MapButton />
           <button class="btn btn-wide btn-go" data-action="retry" onClick={press(again)}>
             Play again
           </button>
@@ -91,14 +90,7 @@ export const CaveScreen = () => {
 
   return (
     <div class={`screen stage-${land} cave`} data-screen="cave">
-      <button
-        class="btn btn-icon lock-back"
-        data-action="map"
-        aria-label="Back to the map"
-        onClick={press(() => goTo("map"))}
-      >
-        <img src={icon("undo")} alt="" />
-      </button>
+      <BackToMap />
       <div class="cave-card">
         <header class="cave-head">
           <h1>{region.label} cave</h1>

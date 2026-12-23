@@ -3,7 +3,7 @@ import { REGIONS, type LandId } from "../../engine/levels";
 import { chestGiving, ownsPet, ownsStyle, wear, type ChestPrize, type Save } from "../../engine/progress";
 import { icon } from "../assets";
 import { playSfx } from "../audio";
-import { CampButton, Num, Pet } from "../common";
+import { Num, Pet } from "../common";
 import { press } from "../press";
 import { updateSave } from "../save";
 
@@ -39,7 +39,7 @@ const chestOf = (land: LandId, prize: ChestPrize) =>
   `${ORDINALS[chestGiving(prize) - 1] ?? ""} ${REGIONS.find((region) => region.id === land)?.label ?? ""} chest`;
 
 /** The pet that follows the hero and the look of the number tiles, from what the chests have given. */
-export const Gear = ({ save, back }: { save: Save; back: () => void }) => {
+export const Gear = ({ save }: { save: Save }) => {
   const wearing = (change: Parameters<typeof wear>[1]) => () => {
     playSfx("reward", 0.6);
     updateSave((current) => wear(current, change));
@@ -91,9 +91,6 @@ export const Gear = ({ save, back }: { save: Save; back: () => void }) => {
             </i>
           </Choice>
         ))}
-      </div>
-      <div class="result-buttons">
-        <CampButton back={back} />
       </div>
     </div>
   );

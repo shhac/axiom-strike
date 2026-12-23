@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { recordWords } from "../../engine/progress";
 import { rightCount, WORD_ROUNDS, wordQuiz, type WordAnswer, type WordQuestion } from "../../engine/words";
 import { icon } from "../assets";
-import { CampButton, Pips } from "../common";
+import { Pips } from "../common";
 import { playSfx } from "../audio";
 import { petCheers, petDances } from "../petMood";
 import { press } from "../press";
@@ -18,17 +18,7 @@ const Example = ({ word }: { word: string }) => (
   </span>
 );
 
-const Finished = ({
-  right,
-  prize,
-  again,
-  back,
-}: {
-  right: number;
-  prize: boolean;
-  again: () => void;
-  back: () => void;
-}) => (
+const Finished = ({ right, prize, again }: { right: number; prize: boolean; again: () => void }) => (
   <div class="camp-sheet camp-sheet-small" data-phase="words-done">
     <h1>{right === WORD_ROUNDS ? "Word wizard!" : "Nice reading!"}</h1>
     <p>
@@ -41,7 +31,6 @@ const Finished = ({
       </span>
     )}
     <div class="result-buttons">
-      <CampButton back={back} />
       <button class="btn btn-wide btn-go" data-action="retry" onClick={press(again)}>
         Again
       </button>
@@ -73,7 +62,7 @@ const Ask = ({ question }: { question: WordQuestion }) => {
 };
 
 /** Spot the part words share and say what it means, or pick the part for a meaning. */
-export const Words = ({ back }: { back: () => void }) => {
+export const Words = () => {
   const [quiz, setQuiz] = useState(() => wordQuiz(randomSeed(), save.value.wordLab));
   const [answers, setAnswers] = useState<WordAnswer[]>([]);
   const [round, setRound] = useState(0);
@@ -110,7 +99,7 @@ export const Words = ({ back }: { back: () => void }) => {
     setAnswers([]);
   };
 
-  if (!question) return <Finished right={rightCount(answers)} prize={prize} again={again} back={back} />;
+  if (!question) return <Finished right={rightCount(answers)} prize={prize} again={again} />;
   return (
     <div class="camp-sheet" data-phase="words" data-round={round} data-kind={question.kind}>
       <div class="words-top">
@@ -136,9 +125,6 @@ export const Words = ({ back }: { back: () => void }) => {
           </button>
         ))}
       </div>
-      <button class="btn answer-back words-back" data-action="camp" onClick={press(back)}>
-        Camp
-      </button>
     </div>
   );
 };

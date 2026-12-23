@@ -4,7 +4,7 @@ import { MONSTER_NAMES } from "../../content/taunts";
 import { FAMILIES, type EnemyKind, type OpFamily } from "../../engine/levels";
 import { bookKey, LUCKY_KEY, type Save } from "../../engine/progress";
 import { enemyStrip } from "../assets";
-import { CampButton, Sprite } from "../common";
+import { Sprite } from "../common";
 import { press } from "../press";
 
 const KINDS: readonly EnemyKind[] = ["minion", "standard", "boss"];
@@ -28,7 +28,7 @@ export const PAGES: readonly Page[] = [
 ];
 
 /** Every monster in the game. One that has not been beaten yet is only a shadow. */
-export const Book = ({ save, back }: { save: Save; back: () => void }) => {
+export const Book = ({ save }: { save: Save }) => {
   const count = (page: Page) => save.beaten[page.key] ?? 0;
   const [open, setOpen] = useState(() => PAGES.find((page) => count(page) > 0)?.key ?? null);
   const shown = PAGES.find((page) => page.key === open);
@@ -60,9 +60,6 @@ export const Book = ({ save, back }: { save: Save; back: () => void }) => {
           "Beat a monster to fill in its page."
         )}
       </p>
-      <div class="result-buttons">
-        <CampButton back={back} />
-      </div>
     </div>
   );
 };

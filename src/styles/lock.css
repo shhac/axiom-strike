@@ -17,13 +17,6 @@
   background: rgb(10 8 30 / 0.45);
 }
 
-.lock-back {
-  position: absolute;
-  z-index: 2;
-  top: 0.6rem;
-  left: max(0.6rem, env(safe-area-inset-left));
-}
-
 .lock-title {
   position: absolute;
   top: 0.5rem;

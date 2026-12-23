@@ -5,8 +5,8 @@ import { isUnlocked, lockLevel, newLock, pickDial, redealLock, tryDial } from ".
 import { CHEST_PRIZES, openChest, type ChestPrize } from "../engine/progress";
 import { icon } from "./assets";
 import { playMusic, playSfx } from "./audio";
-import { MapButton, Num } from "./common";
-import { goTo, visiting } from "./nav";
+import { BackToMap, Num, OnToMap } from "./common";
+import { visiting } from "./nav";
 import { PetBuddy } from "./PetBuddy";
 import { press } from "./press";
 import { save, updateSave } from "./save";
@@ -82,7 +82,7 @@ const Opened = ({ prize, land }: { prize: ChestPrize; land: LandId }) => (
         </span>
       </div>
       <div class="result-buttons">
-        <MapButton />
+        <OnToMap />
       </div>
     </div>
   </div>
@@ -112,14 +112,7 @@ export const LockScreen = () => {
   return (
     <div class={`screen stage-${land} lock`} data-screen="lock">
       <div class="lock-stage">
-        <button
-          class="btn btn-icon lock-back"
-          data-action="map"
-          aria-label="Back to the map"
-          onClick={press(() => goTo("map"))}
-        >
-          <img src={icon("undo")} alt="" />
-        </button>
+        <BackToMap />
         <div class="lock-title">
           <h1>{region.label} chest</h1>
           <p>Make each number to open its lock</p>

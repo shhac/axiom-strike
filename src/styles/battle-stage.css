@@ -2,6 +2,8 @@
 
 .stage {
   position: relative;
+  /* Keeps its raised pieces, like the pause button, underneath a panel laid over the battle. */
+  isolation: isolate;
   flex: 1;
   min-height: 0;
   background: #2f7a4f center 74% / cover no-repeat;

@@ -166,6 +166,16 @@ A quirk changes how a number has to be made or when, never which number, because
 - It never holds a wave up: when the other monsters are beaten it runs, and the next wave arrives.
 - Beating it first puts a potion in the bag (the save, so it is kept even if the battle is abandoned) with a burst of coins.
 
+## Leaving a screen
+
+The way out of a chest, a cave, the camp, everything at the camp, and every result panel is the same curled arrow in the top left corner. It goes up one step: from an activity to the camp, from the camp to the map. (The map's own arrow, to the title, is in its bottom left corner.) Playtesters answering quickly kept hitting a "Camp" button placed under the word lab's answers, taking it for the way on, so:
+
+- a way out never sits in the middle of the screen or in the same row as the button that carries on;
+- no button that goes back sits among the answers either: a story's **Read it again** is up beside the question;
+- the button in the middle always means "keep going". Where nothing is left to do (an opened chest, the last story read), that is a green **On to the map**.
+
+The pause sheet is the exception: it is only ever opened on purpose, and its **Leave battle** button says what it does. The e2e run fails if a way out strays from its corner.
+
 ## Camp
 
 The campfire is a camp with five things to do, each a big button, and a flame showing how many days in a row the game has been played.

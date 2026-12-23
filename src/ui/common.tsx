@@ -2,8 +2,12 @@ import { FRACTION_DIGITS, showNumber } from "../engine/fractions";
 import { PETS } from "../content/gear";
 import type { LandId } from "../engine/levels";
 import { enemyStrip, glyphFile, glyphSrc, icon } from "./assets";
-import { goTo } from "./nav";
+import { campActivity, goTo } from "./nav";
 import { press } from "./press";
+
+const toMap = () => goTo("map");
+/** From one of the camp's activities, so there is no curtain. */
+const toCamp = () => (campActivity.value = null);
 
 const Glyph = ({ char }: { char: string }) => {
   const fraction = FRACTION_DIGITS[char];
@@ -74,12 +78,19 @@ export const Prizes = ({ lead }: { lead: string }) => (
   </span>
 );
 
-/** Back to the camp from one of its activities. */
-export const CampButton = ({ back }: { back: () => void }) => (
-  <button class="btn btn-wide" data-action="camp" onClick={press(back)}>
-    Camp
+/**
+ * The way out to the camp or the map: a curled arrow in the top left corner of every screen that
+ * has one. It never sits among the buttons that carry on, where a player tapping quickly takes it for the next one.
+ */
+const BackButton = ({ to, back }: { to: "camp" | "map"; back: () => void }) => (
+  <button class="btn btn-icon back" data-action={to} aria-label={`Back to the ${to}`} onClick={press(back)}>
+    <img src={icon("undo")} alt="" />
   </button>
 );
+
+export const BackToCamp = () => <BackButton to="camp" back={toCamp} />;
+
+export const BackToMap = () => <BackButton to="map" back={toMap} />;
 
 type StarsProps = { count: number; class?: string; label?: boolean; stagger?: boolean };
 
@@ -130,8 +141,9 @@ export const RotatePrompt = () => (
   </div>
 );
 
-export const MapButton = () => (
-  <button class="btn btn-wide" data-action="map" onClick={press(() => goTo("map"))}>
-    Map
+/** For a panel with nothing left to do on it, where the map is the way on and not the way out. */
+export const OnToMap = () => (
+  <button class="btn btn-wide btn-go" data-action="map" onClick={press(toMap)}>
+    On to the map
   </button>
 );
