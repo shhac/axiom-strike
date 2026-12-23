@@ -30,8 +30,8 @@ Educational math fighting game for phones/tablets (Android + iOS, landscape), ta
 - `src/content/` — intro scenes, wave taunts, reading passages, word parts, monster facts, pet and tile-style names.
 - `art-src/` — generated art sources. `slice-anim.sh` cuts the character animation sheets into the strips in `public/assets/chars/anim/`; `slice-glyphs.sh` cuts glyphs, icons and backgrounds.
 - `src/ui/` — Preact components; `save.ts` is the only place that touches storage; `store.ts` plays steps one at a time; `fx.ts` animates each event.
-- `tests/` — vitest, including policy bots in `bots.ts` that guard game balance.
-- `e2e/` — Playwright playthrough: title → map → intro → a level in each region, direct `?level=` runs for quirks, a boss and the far lands, a journey through campfire, items, pause and settings, and an "extras" run from a stored save through a chest, a cave, the far map and the camp.
+- `tests/` — vitest, including policy bots in `bots.ts` that guard game balance (`balance.test.ts`, the slow one).
+- `e2e/` — Playwright playthrough, run by `playthrough.mjs` (`harness.mjs` holds the checks made on every screen, `player.mjs` plays battles): title → map → intro → a level in each region, direct `?level=` runs for quirks, a boss and the far lands, a journey through campfire, items, pause and settings, and an "extras" run from a stored save through a chest, a cave, the far map and the camp.
 - `android/` — Capacitor project. `android/local.properties` is machine-specific and not committed.
 - `ios/` — Capacitor project (Swift Package Manager, no CocoaPods). Landscape lock, hidden status bar and version are in `ios/App/App/Info.plist` and the Xcode project; keep the version in step with `package.json` and Android.
 

@@ -10,29 +10,13 @@ import {
 } from "../src/engine/battle";
 import { dealHand, HAND_SIZE } from "../src/engine/deal";
 import { bracketEnds, evaluate, writeSum } from "../src/engine/equation";
-import { findLevel, LEVELS, TIERS, tuneLevel } from "../src/engine/levels";
+import { findLevel, LEVELS, tuneLevel } from "../src/engine/levels";
 import { createRng } from "../src/engine/rng";
 import { solve } from "../src/engine/solver";
-import {
-  aimAt,
-  applyActions,
-  callerBot,
-  mashAndCallBot,
-  masherBot,
-  openingState,
-  rigState as rig,
-  solverBot,
-  tap,
-  winRate,
-} from "./bots";
-import { separateAnswers } from "./helpers";
+import { aimAt, applyActions, openingState, rigState as rig, tap } from "./bots";
+import { separateAnswers, TUNED } from "./helpers";
 
 const [addLevel, subLevel] = [findLevel("add_1"), findLevel("sub_1")];
-
-/** Every level as it can actually be played: at its own numbers, and one band easier and harder. */
-const TUNED = LEVELS.flatMap((level) =>
-  TIERS.map((tier) => ({ name: `${level.id} ${tier}`, level: tuneLevel(level, tier) })),
-);
 
 const start = (seed = 7, level = addLevel) => openingState(level, seed);
 const act = (state: BattleState, ...actions: Action[]) => applyActions(state, actions);
@@ -439,55 +423,8 @@ describe("battle rules", () => {
   });
 });
 
-describe("simulated players", () => {
-  it("a child who only adds two numbers wins the first level", () => {
-    const result = winRate(addLevel, solverBot(2), 300);
-    console.log("two-tile bot, level 1:", JSON.stringify(result));
-    expect(result.rate).toBeGreaterThanOrEqual(0.9);
-  });
-
-  it("a child who never parries still gets through the first level", () => {
-    const result = winRate(addLevel, solverBot(2, { parries: false }), 300);
-    console.log("two-tile bot that never parries, level 1:", JSON.stringify(result));
-    expect(result.rate).toBeGreaterThanOrEqual(0.9);
-  });
-
-  it("longer equations finish faster than two-tile play", () => {
-    const short = winRate(addLevel, solverBot(2), 300);
-    const long = winRate(addLevel, solverBot(4), 300);
-    console.log("four-tile bot, level 1:", JSON.stringify(long));
-    expect(long.meanTurns).toBeLessThan(short.meanTurns);
-  });
-
-  it("random mashing mostly loses", () => {
-    const result = winRate(addLevel, masherBot, 300);
-    console.log("masher, level 1:", JSON.stringify(result));
-    expect(result.rate).toBeLessThan(0.25);
-  });
-
-  it.each(TUNED)("$name is winnable with two-number answers", ({ level }) => {
-    expect(winRate(level, solverBot(2), 60).rate).toBeGreaterThanOrEqual(0.9);
-  });
-
-  it.each(TUNED)("$name is not winnable by mashing", ({ level }) => {
-    expect(winRate(level, masherBot, 60).rate).toBeLessThan(0.3);
-  });
-
-  it("calling Unfair when stuck finishes sooner, never later", () => {
-    [addLevel, findLevel("div_5")].forEach((level) => {
-      const plain = winRate(level, solverBot(2), 200);
-      const calling = winRate(level, callerBot(solverBot(2)), 200);
-      expect(calling.rate).toBeGreaterThanOrEqual(plain.rate);
-      expect(calling.meanTurns).toBeLessThan(plain.meanTurns);
-    });
-  });
-
-  // Looser than plain mashing: a blind call is right now and then and hands over an easy pair.
-  it.each(TUNED)("$name is not winnable by mashing and calling Unfair blindly", ({ level }) => {
-    expect(winRate(level, mashAndCallBot, 60).rate).toBeLessThan(0.45);
-  });
-
-  it("changes every level's numbers in both directions, and nothing else", () => {
+describe("tiers", () => {
+  it("change every level's numbers in both directions, and nothing else", () => {
     const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
     LEVELS.forEach((level) => {
       const [gentle, tough] = [tuneLevel(level, "gentle"), tuneLevel(level, "tough")];
@@ -497,15 +434,6 @@ describe("simulated players", () => {
       expect([gentle.id, gentle.waves, gentle.ops]).toEqual([level.id, level.waves, level.ops]);
       expect(tuneLevel(level, "standard")).toBe(level);
     });
-  });
-
-  it("a gentler tier is kinder and a tougher tier harsher to a child who never parries", () => {
-    const level = findLevel("add_3");
-    const [gentle, standard, tough] = TIERS.map(
-      (tier) => winRate(tuneLevel(level, tier), solverBot(2, { parries: false }), 200).meanHp,
-    );
-    expect(gentle).toBeGreaterThan(standard!);
-    expect(standard).toBeGreaterThan(tough!);
   });
 });
 

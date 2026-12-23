@@ -66,25 +66,25 @@ describe("reading a stored save", () => {
 describe("the hero on the map", () => {
   const boss = findLevel("add_5");
   it("starts beside the very first level", () => {
-    expect(heroSpot(EMPTY_SAVE)?.id).toBe("add_1");
-    expect(heroGoal(EMPTY_SAVE)?.id).toBe("add_1");
+    expect(heroSpot(EMPTY_SAVE).id).toBe("add_1");
+    expect(heroGoal(EMPTY_SAVE).id).toBe("add_1");
   });
   it("stays at a level that is not beaten yet", () => {
     const lost = recordLoss(standAt(EMPTY_SAVE, add1), add1);
-    expect(heroGoal(lost)?.id).toBe("add_1");
+    expect(heroGoal(lost).id).toBe("add_1");
   });
   it("walks on to the level a first win opened", () => {
     const won = recordWin(standAt(EMPTY_SAVE, add1), add1, 2);
-    expect(heroSpot(won)?.id).toBe("add_1");
-    expect(heroGoal(won)?.id).toBe("add_2");
+    expect(heroSpot(won).id).toBe("add_1");
+    expect(heroGoal(won).id).toBe("add_2");
   });
   it("stays put after replaying a level whose next one is already beaten, and after a boss", () => {
     const both = recordWin(recordWin(standAt(EMPTY_SAVE, add1), add1, 1), add2, 1);
-    expect(heroGoal(both)?.id).toBe("add_1");
-    expect(heroGoal(recordWin(standAt(EMPTY_SAVE, boss), boss, 3))?.id).toBe("add_5");
+    expect(heroGoal(both).id).toBe("add_1");
+    expect(heroGoal(recordWin(standAt(EMPTY_SAVE, boss), boss, 3)).id).toBe("add_5");
   });
   it("falls back to the first level when the stored spot is not a level", () => {
-    expect(heroSpot(parseSave(JSON.stringify({ heroAt: "nowhere" })))?.id).toBe("add_1");
+    expect(heroSpot(parseSave(JSON.stringify({ heroAt: "nowhere" }))).id).toBe("add_1");
     expect(parseSave(JSON.stringify({ heroAt: 7 })).heroAt).toBeNull();
   });
 });

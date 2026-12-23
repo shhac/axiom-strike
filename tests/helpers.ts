@@ -1,6 +1,11 @@
 import { applyStep, type Op } from "../src/engine/equation";
 import { LEVELS, TIERS, tuneLevel, type Level } from "../src/engine/levels";
 
+/** Every level as it can actually be played: at its own numbers, and one band easier and harder. */
+export const TUNED = LEVELS.flatMap((level) =>
+  TIERS.map((tier) => ({ name: `${level.id} ${tier}`, level: tuneLevel(level, tier) })),
+);
+
 /** Every fractions level at every tier. */
 export const fractionLevels = (): Level[] =>
   LEVELS.filter((level) => level.region === "frac").flatMap((level) => TIERS.map((tier) => tuneLevel(level, tier)));
@@ -11,7 +16,7 @@ export const separateAnswers = (
   ops: readonly Op[],
   targets: readonly number[],
   used: readonly number[],
-  grain = 1,
+  grain: number,
 ): boolean => {
   const [target, ...rest] = targets;
   if (target === undefined) return true;

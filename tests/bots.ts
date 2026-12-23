@@ -109,14 +109,14 @@ export const masherBot: Bot = (state, rng) => {
   ];
 };
 
-export type Outcome = { won: boolean; heroHp: number; turns: number; stars: number };
+export type Outcome = { won: boolean; heroHp: number; turns: number };
 
 export const simulate = (level: Level, seed: number, bot: Bot): Outcome => {
   const rng = createRng(seed ^ 0x9e3779b9);
   const start = openingState(level, seed);
   const run = (state: BattleState, turns: number, guard: number): Outcome => {
     if (state.phase !== "player" || guard === 0) {
-      return { won: state.phase === "won", heroHp: state.heroHp, turns, stars: state.stars };
+      return { won: state.phase === "won", heroHp: state.heroHp, turns };
     }
     const next = applyActions(state, bot(state, rng));
     const stuck = next === state;
