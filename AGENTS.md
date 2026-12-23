@@ -22,7 +22,7 @@ Educational math fighting game for phones/tablets (Android + iOS, landscape), ta
 
 ## Layout
 
-- `src/engine/` — pure, seeded, no DOM. `battle.ts` is a reducer returning steps (state + event).
+- `src/engine/` — pure, seeded, no DOM. `battle.ts` is a reducer returning steps (state + event), and the one file to import a battle from. Behind it: `battleState.ts` (the types and questions about a state), `waves.ts` (monsters arriving, hands dealt), `answers.ts` (hints and the Unfair! call).
 - `src/engine/progress.ts` is the save (stars, ratings, items, settings) and `saveParser.ts` reads a stored one back, tolerating anything malformed; `skill.ts` the ratings and tiers; `campfire.ts` the reading rules.
 - `src/engine/board.ts` is the sum being built from a hand of tiles, shared by the battle and the mini games: `lock.ts` (star chests), `practice.ts` (target practice), `cave.ts` ("Impossible or not?"), `words.ts` (word lab).
 - `src/engine/reasonable.ts` — which right answers a child could be expected to see; `solver.ts` takes it as an option. The Unfair! call, hints, ratings and caves all go by it.
