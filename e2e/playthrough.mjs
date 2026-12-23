@@ -66,8 +66,8 @@ const screenshots = (page, prefix) => {
 
 /**
  * Checked on every screen: visible buttons smaller than a fingertip, a way out that has strayed from
- * its corner or a button that goes back among the answers (a quick tapper would hit either), and
- * whether the page scrolls.
+ * its corner or a button that goes back among the answers (a quick tapper would hit either), a
+ * button that spills out of its panel, and whether the page scrolls.
  */
 const layoutProblems = (page, where) =>
   page.evaluate(
@@ -86,10 +86,13 @@ const layoutProblems = (page, where) =>
       const amongAnswers = [...document.querySelectorAll(".answers [data-action]")].map(
         (b) => `${where}: "${b.textContent}" sits among the answers`,
       );
+      const spilled = [...document.querySelectorAll(".camp-sheet button")]
+        .filter((b) => b.getBoundingClientRect().right > b.closest(".camp-sheet").getBoundingClientRect().right)
+        .map((b) => `${where}: "${b.getAttribute("aria-label") ?? b.textContent}" spills out of its panel`);
       const root = document.documentElement;
       const overflow =
         root.scrollWidth > innerWidth || root.scrollHeight > innerHeight ? [`${where}: page overflows`] : [];
-      return [...small, ...strayed, ...amongAnswers, ...overflow];
+      return [...small, ...strayed, ...amongAnswers, ...spilled, ...overflow];
     },
     { where, min: MIN_TOUCH },
   );
