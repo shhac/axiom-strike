@@ -22,7 +22,7 @@ export const applyStep = (total: number, step: Step, grain = 1): number | null =
   return isFriendly(next, grain) ? next : null;
 };
 
-const isLoose = (op: Op) => op === "+" || op === "-";
+export const isLoose = (op: Op) => op === "+" || op === "-";
 
 /**
  * Where brackets close when the equation is written down, as positions in the list of numbers.

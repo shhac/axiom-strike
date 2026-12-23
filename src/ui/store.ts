@@ -92,8 +92,8 @@ const play = async (steps: readonly Step[]) => {
 const rateCast = (state: BattleState) => {
   const result = castResult(state);
   if (!result) {
-    // A cast that landed is only unrated when no exact answer was left to find.
-    if (!state.called) showToast("Stuck? If the number can't be made, tap Impossible!");
+    // A cast that landed is only unrated when it missed and no answer was left that anyone would see.
+    if (!state.called) showToast("Stuck? If the numbers left are no good, tap Unfair!");
     return;
   }
   updateSave((current) => recordCast(current, state.level.region, session.difficulty, castScore(result)));

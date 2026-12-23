@@ -13,7 +13,17 @@ import { bracketEnds, evaluate, writeSum } from "../src/engine/equation";
 import { findLevel, LEVELS, TIERS, tuneLevel } from "../src/engine/levels";
 import { createRng } from "../src/engine/rng";
 import { solve } from "../src/engine/solver";
-import { applyActions, callerBot, mashAndCallBot, masherBot, openingState, solverBot, winRate } from "./bots";
+import {
+  applyActions,
+  callerBot,
+  mashAndCallBot,
+  masherBot,
+  openingState,
+  rigState as rig,
+  solverBot,
+  tap,
+  winRate,
+} from "./bots";
 import { separateAnswers } from "./helpers";
 
 const [addLevel, subLevel] = [findLevel("add_1"), findLevel("sub_1")];
@@ -25,18 +35,6 @@ const TUNED = LEVELS.flatMap((level) =>
 
 const start = (seed = 7, level = addLevel) => openingState(level, seed);
 const act = (state: BattleState, ...actions: Action[]) => applyActions(state, actions);
-
-/** Rigs the hand and first enemy so a test can state its sum outright. */
-const rig = (
-  state: BattleState,
-  values: number[],
-  enemy: Partial<BattleState["enemies"][number]> = {},
-): BattleState => ({
-  ...state,
-  hand: values.map((value, index) => ({ id: 100 + index, value, used: false })),
-  enemies: state.enemies.map((e, index) => (index === 0 ? { ...e, ...enemy } : e)),
-});
-const tap = (index: number): Action => ({ type: "tapTile", tileId: 100 + index });
 
 describe("equation", () => {
   it("brackets the part so far when times or divide follows plus or minus", () => {
@@ -271,12 +269,12 @@ describe("battle rules", () => {
     expect(reason({ ...base, aim: null }, { type: "hint" })).toBe("noAim");
     expect(reason(base, { type: "potion" })).toBe("noPotions");
     expect(reason({ ...base, potions: 1 }, { type: "potion" })).toBe("fullHealth");
-    expect(reason({ ...base, called: true }, { type: "impossible" })).toBe("alreadyCalled");
-    expect(reason({ ...base, aim: null }, { type: "impossible" })).toBe("noAim");
+    expect(reason({ ...base, called: true }, { type: "unfair" })).toBe("alreadyCalled");
+    expect(reason({ ...base, aim: null }, { type: "unfair" })).toBe("noAim");
   });
 
-  describe("calling Impossible", () => {
-    const call: Action = { type: "impossible" };
+  describe("calling Unfair", () => {
+    const call: Action = { type: "unfair" };
     const countdowns = (state: BattleState) => state.enemies.map((enemy) => enemy.intent.turns);
 
     it("a right call trades the unspent tiles for ones that can make the number, and costs no turn", () => {
@@ -299,11 +297,11 @@ describe("battle rules", () => {
       expect([after.turn, countdowns(after), after.called]).toEqual([rigged.turn, countdowns(rigged), false]);
     });
 
-    it("a wrong call changes nothing but uses up the call", () => {
+    it("a wrong call only uses up the call, and remembers the sum that was there", () => {
       const fine = rig(start(), [3, 4, 9], { weakness: 7 });
       const steps = reduce(act(fine, tap(2)), call);
       expect(steps.map((step) => step.event?.type)).toEqual(["lookAgain"]);
-      expect(steps[0]?.state).toEqual({ ...fine, called: true });
+      expect(steps[0]?.state).toEqual({ ...fine, called: true, missed: "3+4=7" });
     });
 
     it("tiles thrown away on a wrong answer still count, so wasting them cannot earn a call", () => {
@@ -431,7 +429,7 @@ describe("simulated players", () => {
     expect(winRate(level, masherBot, 60).rate).toBeLessThan(0.3);
   });
 
-  it("calling Impossible when stuck finishes sooner, never later", () => {
+  it("calling Unfair when stuck finishes sooner, never later", () => {
     [addLevel, findLevel("div_5")].forEach((level) => {
       const plain = winRate(level, solverBot(2), 200);
       const calling = winRate(level, callerBot(solverBot(2)), 200);
@@ -441,7 +439,7 @@ describe("simulated players", () => {
   });
 
   // Looser than plain mashing: a blind call is right now and then and hands over an easy pair.
-  it.each(TUNED)("$name is not winnable by mashing and calling Impossible blindly", ({ level }) => {
+  it.each(TUNED)("$name is not winnable by mashing and calling Unfair blindly", ({ level }) => {
     expect(winRate(level, mashAndCallBot, 60).rate).toBeLessThan(0.45);
   });
 

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
 import { caveId, caveLevel, caveRiddles, caveStars, CAVE_ROUNDS, isRight, type Riddle } from "../engine/cave";
-import { writeSum } from "../engine/equation";
 import { showNumber } from "../engine/fractions";
 import { findRegion } from "../engine/levels";
 import { recordCave } from "../engine/progress";
+import { writeSolution } from "../engine/solver";
 import { icon } from "./assets";
 import { playMusic, playSfx } from "./audio";
 import { MapButton, Num, Pips, Prizes, Stars } from "./common";
@@ -21,12 +21,7 @@ const Verdict = ({ riddle, said, next, last }: { riddle: Riddle; said: Said; nex
     {riddle.answer ? (
       <span class="cave-way">
         It can be made:
-        <Num
-          value={`${writeSum(
-            riddle.answer.tiles.map((index) => riddle.hand[index] ?? 0),
-            riddle.answer.ops,
-          )}=${showNumber(riddle.target)}`}
-        />
+        <Num value={writeSolution(riddle.hand, riddle.answer, riddle.target)} />
       </span>
     ) : (
       <span class="cave-way">No sum of these makes {showNumber(riddle.target)}</span>

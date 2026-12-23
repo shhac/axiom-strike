@@ -309,7 +309,7 @@
     0 0 0 0.22rem var(--cream);
 }
 
-/* Same width as the Impossible button above it, so the two read as one column. */
+/* Same width as the Unfair button above it, so the two read as one column. */
 .btn-tool {
   position: relative;
   flex: none;

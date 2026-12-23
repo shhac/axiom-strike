@@ -52,16 +52,18 @@ export const battleDifficulty = (level: Level, tier: Tier) => baseDifficulty(lev
 export type CastResult = { exact: boolean; nearMiss: boolean; hinted: boolean };
 
 /**
- * How a cast went, for the skill rating. Only casts that could have been exact with the tiles
- * left are rated, so spending leftover tiles on a long shot is never held against the player.
+ * How a cast went, for the skill rating. An exact one always counts. A miss only counts when there
+ * was an answer the player could have been expected to see, so spending leftover tiles on a long
+ * shot is never held against them.
  */
 export const castResult = (state: BattleState): CastResult | null => {
   const target = aimTarget(state);
   const total = equationTotal(state);
   if (target === null || total === null || state.equation.tiles.length < 2) return null;
-  if (!answerLeft(state)) return null;
   const distance = Math.abs(total - target);
-  return { exact: distance === 0, nearMiss: isNearMiss(distance, state.level), hinted: state.hintPath !== null };
+  const exact = distance === 0;
+  if (!exact && !answerLeft(state)) return null;
+  return { exact, nearMiss: isNearMiss(distance, state.level), hinted: state.hintPath !== null };
 };
 
 export const castScore = ({ exact, nearMiss, hinted }: CastResult): number => {

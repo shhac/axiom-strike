@@ -9,6 +9,8 @@ import {
   type BattleState,
   type Enemy,
 } from "../src/engine/battle";
+import { freshTiles } from "../src/engine/board";
+import type { Op } from "../src/engine/equation";
 import type { Level } from "../src/engine/levels";
 import { createRng, type Rng } from "../src/engine/rng";
 import { solve, type Solution } from "../src/engine/solver";
@@ -19,6 +21,17 @@ export const openingState = (level: Level, seed: number) => createBattle(level, 
 
 export const applyActions = (state: BattleState, actions: readonly Action[]) =>
   actions.reduce((current, action) => lastState(reduce(current, action), current), state);
+
+/** Rigs the hand and first enemy so a test can state its sum outright; `tap` takes a tile by its place in the hand. */
+export const rigState = (state: BattleState, values: readonly number[], enemy: Partial<Enemy> = {}): BattleState => ({
+  ...state,
+  hand: freshTiles(values, RIGGED_ID),
+  enemies: state.enemies.map((e, index) => (index === 0 ? { ...e, ...enemy } : e)),
+});
+const RIGGED_ID = 100;
+export const tap = (index: number): Action => ({ type: "tapTile", tileId: RIGGED_ID + index });
+export const op = (sign: Op): Action => ({ type: "tapOp", op: sign });
+export const cast: Action = { type: "cast" };
 
 const tileIndices = (state: BattleState, used: boolean) =>
   state.hand.flatMap((tile, index) => (tile.used === used ? [index] : []));
@@ -119,17 +132,17 @@ export const winRate = (level: Level, bot: Bot, seeds: number) => {
   };
 };
 
-/** Plays like `bot`, but calls "Impossible!" instead of ending the turn when it has nothing to cast. */
+/** Plays like `bot`, but calls "Unfair!" instead of ending the turn when it has nothing to cast. */
 export const callerBot =
   (bot: Bot): Bot =>
   (state, rng) => {
     const actions = bot(state, rng);
     const giving = actions.length === 1 && actions[0]?.type === "endTurn";
-    return giving && !state.called ? [{ type: "impossible" }] : actions;
+    return giving && !state.called ? [{ type: "unfair" }] : actions;
   };
 
-/** Mashes tiles until three are left, then calls "Impossible!" and hopes. */
+/** Mashes tiles until three are left, then calls "Unfair!" and hopes. */
 export const mashAndCallBot: Bot = (state, rng) => {
   const left = state.hand.filter((tile) => !tile.used).length;
-  return left <= 3 && !state.called ? [{ type: "impossible" }] : masherBot(state, rng);
+  return left <= 3 && !state.called ? [{ type: "unfair" }] : masherBot(state, rng);
 };

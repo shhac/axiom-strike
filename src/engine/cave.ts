@@ -17,9 +17,15 @@ export const caveLevel = (land: LandId): Level => levelAt(land, CAVE_STEP) ?? FI
 
 export const caveId = (land: LandId) => `cave_${land}`;
 
-/** Every tile may be used, so a child's long answer is never marked wrong. */
+const seenAnswer = (level: Level, hand: readonly number[], target: number) =>
+  solve(hand, level.ops, target, { grain: level.grain, reasonable: true });
+
+/**
+ * One a child could have seen if there is one. After that every tile may be used in any way, so
+ * the cave never says a number is impossible when it is not.
+ */
 const answerFor = (level: Level, hand: readonly number[], target: number) =>
-  solve(hand, level.ops, target, { maxTiles: CAVE_TILES, grain: level.grain });
+  seenAnswer(level, hand, target) ?? solve(hand, level.ops, target, { maxTiles: CAVE_TILES, grain: level.grain });
 
 /** A hand that hides an answer when one is wanted; otherwise a random one, which may or may not have one. */
 const draw = (rng: Rng, level: Level, wanted: boolean): Riddle => {
@@ -29,10 +35,14 @@ const draw = (rng: Rng, level: Level, wanted: boolean): Riddle => {
   return { hand, target, answer: answerFor(level, hand, target) };
 };
 
-/** Draws until the riddle is the kind asked for. In a land where almost anything can be made it settles for what it has. */
-const riddle = (rng: Rng, level: Level, wanted: boolean): Riddle => {
-  const tries = Array.from({ length: TRIES }, () => draw(rng, level, wanted));
-  return tries.find((candidate) => (candidate.answer !== null) === wanted) ?? tries[0]!;
+/**
+ * Draws until the riddle is the kind asked for. In a land where almost anything can be made it
+ * settles for a possible one, but never one that only a sum nobody would see can make.
+ */
+const riddle = (rng: Rng, level: Level, wanted: boolean, triesLeft = TRIES): Riddle => {
+  if (triesLeft === 0) return draw(rng, level, true);
+  const candidate = draw(rng, level, wanted);
+  return (candidate.answer !== null) === wanted ? candidate : riddle(rng, level, wanted, triesLeft - 1);
 };
 
 /** Eight riddles, about half of them possible, in an order the seed decides. */

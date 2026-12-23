@@ -16,7 +16,7 @@ const EquationRow = ({ state }: { state: BattleState }) => (
   </div>
 );
 
-/** How long the Pass button ignores taps after it replaces Impossible, so a double tap on that cannot give the turn away. */
+/** How long the Pass button ignores taps after it replaces Unfair, so a double tap on that cannot give the turn away. */
 const PASS_ARMS_AFTER_MS = 700;
 
 /** The button says what passing costs: new numbers always, and a hit when a monster is ready to attack. */
@@ -49,12 +49,12 @@ const CallOrPass = ({ called, risky }: { called: boolean; risky: boolean }) =>
   ) : (
     <button
       class="btn btn-call"
-      data-action="impossible"
-      aria-label="Impossible: the numbers left cannot make it"
-      onClick={act("button", { type: "impossible" })}
+      data-action="unfair"
+      aria-label="Unfair: the numbers left are no good"
+      onClick={act("button", { type: "unfair" })}
     >
       <img src={icon("cross")} alt="" />
-      <span>Impossible!</span>
+      <span>Unfair!</span>
     </button>
   );
 

@@ -1,10 +1,10 @@
-import { applyStep, type Op } from "./equation";
+import { applyStep, bracketEnds, type Op } from "./equation";
 
 export type Tile = {
   id: number;
   value: number;
   used: boolean;
-  /** Thrown away on an answer that was not exact. It still counts against an "Impossible!" call. */
+  /** Thrown away on an answer that was not exact. It still counts against an "Unfair!" call. */
   wasted?: boolean;
 };
 
@@ -39,14 +39,30 @@ export const boardTotal = (board: Board, grain = 1): number | null => boardTotal
 
 const MIN_POWER = 2;
 
+type Reached = { total: number; op: Op | null };
+
 /**
- * How many tiles it really took to reach the final total. `3 + 4 + 5 - 5` is still a two-tile
- * seven, so adding a number and taking it away again earns nothing. It never drops below two:
+ * The sum without its padding. Coming back to a total already reached means everything since then
+ * was for nothing, so `3 + 4 + 5 - 5` is still just `3 + 4`, and `(3 + 4) × 1 + 5` is `3 + 4 + 5`.
+ */
+const withoutPadding = (totals: readonly number[], ops: readonly Op[]): Reached[] =>
+  totals.reduce<Reached[]>((path, total, index) => {
+    const before = path.findIndex((reached) => reached.total === total);
+    return before === -1 ? [...path, { total, op: ops[index - 1] ?? null }] : path.slice(0, before + 1);
+  }, []);
+
+/** Whether the sum needed brackets to get there. Brackets that only wrap padding do not count. */
+export const usesBrackets = (totals: readonly number[], ops: readonly Op[]): boolean =>
+  bracketEnds(withoutPadding(totals, ops).flatMap(({ op }) => op ?? [])).length > 0;
+
+/**
+ * How hard a right answer hits, counted in tiles. Padding earns nothing, and a sum that needs
+ * brackets counts for one more, because it is so much harder to see. It never drops below two:
  * `6 × 1` is padding too, but it is still a right answer and hits like one.
  */
-export const sumPower = (totals: readonly number[]): number => {
-  const final = totals.at(-1);
-  return final === undefined ? 0 : Math.max(MIN_POWER, totals.indexOf(final) + 1);
+export const sumPower = (totals: readonly number[], ops: readonly Op[]): number => {
+  if (totals.length === 0) return 0;
+  return Math.max(MIN_POWER, withoutPadding(totals, ops).length + (usesBrackets(totals, ops) ? 1 : 0));
 };
 
 export type Refusal = "needOperator" | "badStep";

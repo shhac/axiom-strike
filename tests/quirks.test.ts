@@ -4,23 +4,14 @@ import { canPair, dealHand, dealSwap } from "../src/engine/deal";
 import { findLevel, LEVELS, TIERS, tuneLevel } from "../src/engine/levels";
 import { createRng } from "../src/engine/rng";
 import { fractionLevels, separateAnswers } from "./helpers";
-import { applyActions, openingState, solverBot, winRate } from "./bots";
+import { applyActions, cast, op, openingState, rigState, solverBot, tap, winRate } from "./bots";
 
 const act = (state: BattleState, ...actions: Action[]) => applyActions(state, actions);
 const events = (state: BattleState, action: Action) => reduce(state, action).map((step) => step.event?.type ?? null);
-const tap = (index: number): Action => ({ type: "tapTile", tileId: 100 + index });
-const op = (sign: "+" | "-" | "×" | "÷"): Action => ({ type: "tapOp", op: sign });
-const cast: Action = { type: "cast" };
 
 /** The first level's opening wave with a chosen hand and a changed first monster. */
-const rig = (values: number[], enemy: Partial<Enemy>, levelId = "add_1"): BattleState => {
-  const state = openingState(findLevel(levelId), 7);
-  return {
-    ...state,
-    hand: values.map((value, index) => ({ id: 100 + index, value, used: false })),
-    enemies: state.enemies.map((e, index) => (index === 0 ? { ...e, ...enemy } : e)),
-  };
-};
+const rig = (values: number[], enemy: Partial<Enemy>, levelId = "add_1"): BattleState =>
+  rigState(openingState(findLevel(levelId), 7), values, enemy);
 
 const first = (state: BattleState) => state.enemies[0]!;
 
@@ -79,7 +70,7 @@ describe("a monster that hates plus", () => {
   it("is never hinted at or judged with the sign it hates", () => {
     const stuck = rig([2, 4, 1, 1, 1, 1, 1], { quirk: "noPlus", weakness: 6 }, "sub_1");
     expect(answerLeft(stuck)).toBeNull();
-    expect(events(stuck, { type: "impossible" })).toEqual(["sharpEye"]);
+    expect(events(stuck, { type: "unfair" })).toEqual(["sharpEye"]);
     expect(events(stuck, { type: "hint" })).toEqual(["rejected"]);
   });
 
@@ -176,7 +167,7 @@ describe("boss phase from a block", () => {
 });
 
 describe("dealing for a monster that hates plus", () => {
-  it("always includes a two-tile answer without plus, in a new hand and in an Impossible swap", () => {
+  it("always includes a two-tile answer without plus, in a new hand and in an Unfair swap", () => {
     const stuck = LEVELS.filter((level) => level.ops.length > 1).flatMap((level) =>
       TIERS.flatMap((tier) => {
         const tuned = tuneLevel(level, tier);
@@ -251,7 +242,7 @@ describe("lucky monster", () => {
     const state = withLucky();
     const lucky = state.enemies.find(isLucky)!;
     const aimed = act(state, { type: "aim", aim: { enemyId: lucky.id, kind: "strike" } });
-    expect(["sharpEye", "lookAgain"]).toContain(events(aimed, { type: "impossible" })[0]);
+    expect(["sharpEye", "lookAgain"]).toContain(events(aimed, { type: "unfair" })[0]);
     const pass: Action = { type: "endTurn" };
     const after = act(aimed, pass, pass, pass);
     const target = after.enemies.find((enemy) => enemy.id === after.aim?.enemyId);

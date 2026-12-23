@@ -9,6 +9,7 @@ import {
   placeTile,
   sumPower,
   undoLast,
+  usesBrackets,
   type Board,
   type Equation,
   type Tile,
@@ -16,7 +17,7 @@ import {
 import type { Op } from "./equation";
 import { ENEMY_HP, type EnemyKind, type LandId, type Level, type OpFamily, type Quirk } from "./levels";
 import { createRng, type Rng } from "./rng";
-import { solve, type Solution } from "./solver";
+import { solve, writeSolution, type Solution } from "./solver";
 
 export const HERO_MAX_HP = 100;
 export const HINTS_PER_LEVEL = 3;
@@ -69,8 +70,10 @@ export type BattleState = {
   hints: number;
   potions: number;
   hintPath: Solution | null;
-  /** Whether "Impossible!" has been called wrongly this turn; after that the turn's call is used up. */
+  /** Whether "Unfair!" has been called wrongly this turn; after that the turn's call is used up. */
   called: boolean;
+  /** The sum that proved that call wrong, owed to a player who ends the turn without an exact answer. */
+  missed: string | null;
   nextId: number;
   stars: number;
 };
@@ -84,19 +87,25 @@ export type BattleEvent =
       damage: number;
       exact: boolean;
       power: number;
+      /** An exact sum that needed brackets, which hits harder for it. */
+      brainy: boolean;
       /** What an exact hit did to a helmet, if the monster wore one. */
       helmet?: "dent" | "off";
     }
   | { type: "bossPhase"; enemyId: number; quirk: Quirk }
   | { type: "fled"; enemyId: number }
   | { type: "caught"; enemyId: number }
-  | { type: "parry"; enemyId: number; exact: boolean; blocked: number; counter: number }
+  | { type: "parry"; enemyId: number; exact: boolean; brainy: boolean; blocked: number; counter: number }
   | { type: "defeated"; enemyId: number }
   | { type: "weaknessShift"; enemyId: number }
   | { type: "enemyAttack"; enemyId: number; damage: number }
   | { type: "healed"; amount: number }
   | { type: "sharpEye"; swapped: number }
+  /** The number could be made, but only by a sum nobody would be expected to see. */
+  | { type: "fairEnough"; swapped: number; sum: string }
   | { type: "lookAgain" }
+  /** The turn ended with no exact answer after a wrong call: this is how that number could have been made. */
+  | { type: "couldHave"; sum: string }
   | { type: "won"; stars: number }
   | { type: "lost" }
   | {
@@ -127,7 +136,7 @@ export type Action =
   | { type: "endTurn" }
   | { type: "hint" }
   | { type: "potion" }
-  | { type: "impossible" };
+  | { type: "unfair" };
 
 export const STRIKE_DAMAGE = [0, 0, 20, 35, 55, 80] as const;
 const COUNTER_PER_POWER = 5;
@@ -265,6 +274,7 @@ const dealStep = (state: BattleState): Step => {
       equation: EMPTY_EQUATION,
       hintPath: null,
       called: false,
+      missed: null,
       aim,
       turn: state.turn + 1,
     },
@@ -353,6 +363,7 @@ export const createBattle = (level: Level, seed: number, kit: Kit = NO_KIT): rea
     potions: kit.potions,
     hintPath: null,
     called: false,
+    missed: null,
     nextId: 1,
     stars: 0,
   };
@@ -457,7 +468,10 @@ const bossPhase = (state: BattleState, enemyId: number): Step[] => {
   return [{ state: next, event: { type: "bossPhase", enemyId, quirk } }];
 };
 
-const strike = (state: BattleState, enemy: Enemy, total: number, power: number): Step[] => {
+/** The sum being cast: what it makes, how hard it hits, and whether it needed brackets. */
+type Sum = { total: number; power: number; brackets: boolean };
+
+const strike = (state: BattleState, enemy: Enemy, { total, power, brackets }: Sum): Step[] => {
   const distance = Math.abs(total - enemy.weakness);
   const exact = distance === 0;
   // A helmet stops everything except the exact sum of three numbers or more that smashes it off.
@@ -471,7 +485,11 @@ const strike = (state: BattleState, enemy: Enemy, total: number, power: number):
     dents: helmet === "dent" ? e.dents + 1 : e.dents,
   }));
   const dealt = helmet === "dent" || helmet === "off" ? { helmet } : {};
-  const struck: Step = { state: hit, event: { type: "strike", enemyId: enemy.id, damage, exact, power, ...dealt } };
+  const brainy = exact && brackets;
+  const struck: Step = {
+    state: hit,
+    event: { type: "strike", enemyId: enemy.id, damage, exact, power, brainy, ...dealt },
+  };
 
   const survived = enemy.hp - damage > 0;
   if (!exact || !survived) return [struck, ...settle(hit, enemy.id)];
@@ -480,7 +498,7 @@ const strike = (state: BattleState, enemy: Enemy, total: number, power: number):
   return [struck, ...(phase.length > 0 ? phase : shiftWeakness(hit, enemy.id))];
 };
 
-const exactParry = (state: BattleState, enemy: Enemy, power: number): Step[] => {
+const exactParry = (state: BattleState, enemy: Enemy, { power, brackets }: Sum): Step[] => {
   const counter = COUNTER_PER_POWER * power;
   const [intent, seed] = rerollIntent(state, enemy.id, 0);
   const next = updateEnemy({ ...state, seed }, enemy.id, (e) => ({
@@ -490,7 +508,17 @@ const exactParry = (state: BattleState, enemy: Enemy, power: number): Step[] => 
     rage: 0,
   }));
   return [
-    { state: next, event: { type: "parry", enemyId: enemy.id, exact: true, blocked: enemy.intent.remaining, counter } },
+    {
+      state: next,
+      event: {
+        type: "parry",
+        enemyId: enemy.id,
+        exact: true,
+        brainy: brackets,
+        blocked: enemy.intent.remaining,
+        counter,
+      },
+    },
     ...settle(next, enemy.id),
     ...bossPhase(next, enemy.id),
   ];
@@ -507,11 +535,13 @@ const nearParry = (state: BattleState, enemy: Enemy, total: number): Step[] => {
   const softened = softenedBlow(enemy.intent, total);
   const blocked = enemy.intent.remaining - softened;
   const next = updateEnemy(state, enemy.id, (e) => ({ ...e, intent: { ...e.intent, remaining: softened } }));
-  return [{ state: next, event: { type: "parry", enemyId: enemy.id, exact: false, blocked, counter: 0 } }];
+  return [
+    { state: next, event: { type: "parry", enemyId: enemy.id, exact: false, brainy: false, blocked, counter: 0 } },
+  ];
 };
 
-const parry = (state: BattleState, enemy: Enemy, total: number, power: number): Step[] =>
-  total === enemy.intent.damage ? exactParry(state, enemy, power) : nearParry(state, enemy, total);
+const parry = (state: BattleState, enemy: Enemy, sum: Sum): Step[] =>
+  sum.total === enemy.intent.damage ? exactParry(state, enemy, sum) : nearParry(state, enemy, sum.total);
 
 /** A lucky monster never attacks: its turn only brings it closer to running away. */
 const luckyTurn = (state: BattleState, enemyId: number, flees: number): Step[] => {
@@ -539,10 +569,15 @@ const enemyTurn = (state: BattleState, enemyId: number): Step[] => {
   return [attack, { state: { ...after, phase: "lost" }, event: { type: "lost" } }];
 };
 
+/** Shows the sum behind a wrong call, now that it is too late to be a free answer. */
+const ownUp = (state: BattleState): Step[] =>
+  state.missed === null ? [] : [{ state: { ...state, missed: null }, event: { type: "couldHave", sum: state.missed } }];
+
 /** Every enemy alive when the phase starts takes its turn in order, then a new hand is dealt. */
 const enemyPhase = (state: BattleState): Step[] =>
   chain(
     state,
+    ownUp,
     ...living(state).map(
       ({ id }) =>
         (current: BattleState) =>
@@ -552,6 +587,13 @@ const enemyPhase = (state: BattleState): Step[] =>
   );
 
 const endTurn = (state: BattleState): Step[] => chain(state, clear, enemyPhase);
+
+/**
+ * Tiles thrown away stop counting against the player after a right call, which has judged them, and
+ * after an exact answer, which brings a new number those tiles were never there to make.
+ */
+const forgiven = (hand: readonly Tile[]): Tile[] =>
+  hand.map((tile) => (tile.wasted ? { ...tile, wasted: false } : tile));
 
 const cast = (state: BattleState): Step[] => {
   const totals = runningTotals(state);
@@ -565,10 +607,12 @@ const cast = (state: BattleState): Step[] => {
   const wasted = total !== targetOf(enemy, state.aim.kind);
   const hand = wasted
     ? state.hand.map((tile) => (state.equation.tiles.includes(tile.id) ? { ...tile, wasted } : tile))
-    : state.hand;
-  const spent: BattleState = { ...state, hand, equation: EMPTY_EQUATION, hintPath: null };
-  const power = sumPower(totals);
-  const steps = state.aim.kind === "strike" ? strike(spent, enemy, total, power) : parry(spent, enemy, total, power);
+    : forgiven(state.hand);
+  const missed = wasted ? state.missed : null;
+  const spent: BattleState = { ...state, hand, equation: EMPTY_EQUATION, hintPath: null, missed };
+  const { ops } = state.equation;
+  const sum: Sum = { total, power: sumPower(totals, ops), brackets: usesBrackets(totals, ops) };
+  const steps = state.aim.kind === "strike" ? strike(spent, enemy, sum) : parry(spent, enemy, sum);
 
   const end = lastState(steps, spent);
   const tilesLeft = end.hand.filter((tile) => !tile.used).length;
@@ -584,29 +628,36 @@ const spentTiles = (state: BattleState, options: { wastedCount?: boolean } = {})
     return spent && !(options.wastedCount && tile.wasted) ? [index] : [];
   });
 
-const searchAnswer = (state: BattleState, target: number, options: { prefix?: Solution; exclude: number[] }) =>
-  solve(
-    state.hand.map((tile) => tile.value),
-    opsFor(state),
-    target,
-    { ...options, grain: state.level.grain },
-  );
+const handValues = (state: BattleState) => state.hand.map((tile) => tile.value);
 
-/** An exact answer for the aimed number from the tiles not yet spent this turn, if there is one. */
+type Search = { prefix?: Solution; exclude: number[]; reasonable: boolean };
+
+const searchAnswer = (state: BattleState, target: number, options: Search) =>
+  solve(handValues(state), opsFor(state), target, { ...options, grain: state.level.grain });
+
+/** An exact answer from the tiles not yet spent this turn that a player could be expected to see, if there is one. */
 export const answerLeft = (state: BattleState): Solution | null => {
   const target = aimTarget(state);
-  return target === null ? null : searchAnswer(state, target, { exclude: spentTiles(state) });
+  return target === null ? null : searchAnswer(state, target, { exclude: spentTiles(state), reasonable: true });
 };
 
-/**
- * Whether the aimed number was within reach this turn. Tiles thrown away on wrong answers count
- * as if they were still in hand, so wasting tiles never turns a makeable number into a right call.
- */
-const wasMakeable = (state: BattleState): boolean => {
-  const target = aimTarget(state);
-  const wellSpent = spentTiles(state, { wastedCount: true });
-  return target !== null && searchAnswer(state, target, { exclude: wellSpent }) !== null;
+/** An exact answer written out in full. */
+const writtenAnswer = (state: BattleState, target: number, options: Search): string | null => {
+  const answer = searchAnswer(state, target, options);
+  return answer && writeSolution(handValues(state), answer, target);
 };
+
+/** Any exact sum of the tiles not yet spent this turn, however hard it would be to see. */
+const trickySum = (state: BattleState, target: number): string | null =>
+  writtenAnswer(state, target, { exclude: spentTiles(state), reasonable: false });
+
+/**
+ * A sum a player could have been expected to make the number with this turn. Tiles thrown away on
+ * wrong answers count as if they were still in hand, so wasting tiles never turns a makeable
+ * number into a right call.
+ */
+const fairSum = (state: BattleState, target: number): string | null =>
+  writtenAnswer(state, target, { exclude: spentTiles(state, { wastedCount: true }), reasonable: true });
 
 const hint = (state: BattleState): Step[] => {
   if (state.hints <= 0) return reject(state, "noHints");
@@ -618,8 +669,8 @@ const hint = (state: BattleState): Step[] => {
   const prefix = { tiles: placed, ops: state.equation.ops };
   // A sum that already uses a sign the monster hates cannot be finished; the hint starts over.
   const usable = placed.length > 0 && state.equation.ops.every((op) => opsFor(state).includes(op));
-  const continued = usable ? searchAnswer(state, target, { prefix, exclude }) : null;
-  const fresh = continued ?? searchAnswer(state, target, { exclude });
+  const continued = usable ? searchAnswer(state, target, { prefix, exclude, reasonable: true }) : null;
+  const fresh = continued ?? answerLeft(state);
   if (!fresh) return reject(state, "noExact");
 
   // If what is on the board cannot lead to the answer, the hint starts the equation over.
@@ -651,27 +702,30 @@ const swapUnspent = (state: BattleState, target: number): BattleState => {
   return { ...state, seed, hand, nextId: state.nextId + places.length };
 };
 
-/** Tiles thrown away before a right call have been judged; they must not count against the next one. */
-const forgiveWasted = (state: BattleState): BattleState => ({
-  ...state,
-  hand: state.hand.map((tile) => (tile.wasted ? { ...tile, wasted: false } : tile)),
-});
-
 /**
- * The player says the aimed number cannot be made from the tiles left. Being right trades those
- * tiles for new ones that can make it, without the monsters getting a turn, and may be done again:
- * the hand only gets smaller, so it cannot be chained for ever. Being wrong uses up the call for
- * the turn, so it is never a free check.
+ * The player says it is not fair to be asked for the aimed number with the tiles left. They are
+ * right if it cannot be made, or only by a sum nobody would be expected to see, which is then
+ * shown rather than calling the number impossible. Being right trades those tiles for new ones
+ * that can make it, without the monsters getting a turn, and may be done again: the hand only
+ * gets smaller, so it cannot be chained for ever. Being wrong uses up the call for the turn, so
+ * it is never a free check, and the sum that was there is only shown once the turn is over.
  */
-const impossible = (state: BattleState): Step[] => {
+const unfair = (state: BattleState): Step[] => {
   if (state.called) return reject(state, "alreadyCalled");
   const target = aimTarget(state);
   if (target === null) return reject(state, "noAim");
 
   const cleared: BattleState = { ...lastState(clear(state), state), hintPath: null };
-  if (wasMakeable(cleared)) return [{ state: { ...cleared, called: true }, event: { type: "lookAgain" } }];
+  const missed = fairSum(cleared, target);
+  if (missed !== null) return [{ state: { ...cleared, called: true, missed }, event: { type: "lookAgain" } }];
   const swapped = unspentPlaces(cleared).length;
-  return [{ state: swapUnspent(forgiveWasted(cleared), target), event: { type: "sharpEye", swapped } }];
+  const sum = trickySum(cleared, target);
+  return [
+    {
+      state: swapUnspent({ ...cleared, hand: forgiven(cleared.hand) }, target),
+      event: sum === null ? { type: "sharpEye", swapped } : { type: "fairEnough", swapped, sum },
+    },
+  ];
 };
 
 const potion = (state: BattleState): Step[] => {
@@ -727,7 +781,7 @@ export const reduce = (state: BattleState, action: Action): Step[] => {
       return hint(state);
     case "potion":
       return potion(state);
-    case "impossible":
-      return impossible(state);
+    case "unfair":
+      return unfair(state);
   }
 };

@@ -32,7 +32,7 @@ The first version of this game was built in Defold and is preserved as the git t
   - **Attack** (claw marks): the number it will hit for, and how many turns until it lands.
 - Sword and shield belong to the hero only. Aiming at a weakness puts a sword and the number to make on the big button, which reads **STRIKE!**; aiming at an attack puts a shield and that number there, and it reads **BLOCK!**. The chips above a monster show what the monster has (a weak spot, a claw), the panel shows what the hero does about it.
 - A hand of **seven number tiles**, dealt fresh every turn.
-- The control panel: **STRIKE!** fills the whole right-hand end, two rows tall, so a thumb reaching for it cannot land on anything else, and it carries the number to make (sword or shield above it). Impossible! and Hint are stacked at the far left. The equation has the rest of the top row to itself; tiles and signs sit underneath.
+- The control panel: **STRIKE!** fills the whole right-hand end, two rows tall, so a thumb reaching for it cannot land on anything else, and it carries the number to make (sword or shield above it). Unfair! and Hint are stacked at the far left. The equation has the rest of the top row to itself; tiles and signs sit underneath.
 - The level's **operator signs**. Signs are always available and are not used up. A level with one sign (e.g. only `+`) applies it automatically, so the youngest players just tap numbers.
 
 ### Building an equation
@@ -41,7 +41,7 @@ The first version of this game was built in Defold and is preserved as the git t
 - Tap tiles (and signs, when there is more than one) to build `number sign number sign number …`.
 - Each sign applies to the **total so far**, and the running total is always on screen.
 - The equation is written so that it is true under the usual order of operations: picking `×` or `÷` after a `+` or `−` wraps everything so far in brackets, so `1 + 1` then `× 2` shows `(1 + 1) × 2 = 4`, never `1 + 1 × 2 = 4`. The brackets appear the moment the sign is picked. There is no way to build `1 + (1 × 2)`; the player multiplies first and adds after (`1 × 2 + 1`).
-- Division only ever gives whole numbers: a divide that would leave a fraction is refused, and the hand always holds a pair that divides exactly.
+- Division only ever gives whole numbers: a divide that would leave a fraction is refused, and the hand always holds a pair that divides exactly. Dealt times and divide answers are always times-table facts up to 12, so `36 ÷ 12` may be the promised answer but `57 ÷ 19` never is.
 - Every running total must be a whole number of zero or more. A tap that would break that is refused with a short message.
 - An equation needs at least two numbers.
 
@@ -56,7 +56,8 @@ The first version of this game was built in Defold and is preserved as the git t
 | One away | 1 damage ("So close!") |
 | Further off | Miss, no damage |
 
-- Only numbers that were needed count. `3 + 4 + 5 − 5` is a two-number seven: adding a number and taking it away again earns nothing. Padding never costs anything either: `6 × 1` is still a right answer and hits as a two-number six.
+- Only numbers that were needed count. `3 + 4 + 5 − 5` is a two-number seven: adding a number and taking it away again earns nothing, wherever in the sum it happens. Brackets around padding earn nothing either, so `(3 + 4) × 1 + 5` is a plain three-number twelve. Padding never costs anything either: `6 × 1` is still a right answer and hits as a two-number six.
+- **Brackets hit harder.** An exact sum that needed brackets counts as one number longer: `(9 + 7) ÷ 2` hits as a four-number sum, for 55. It is a harder thing to see, so it is always worth finding, whether or not the game would have expected it (see "Reasonable sums"). "BRAIN POWER!" pops up over the monster. Blocks get the same bonus on their counter hit ("BRAIN BLOCK!").
 - A monster that survives an exact hit **changes its weakness**, so no sum is repeated.
 - Monster health: minion 20, standard 40, boss 100.
 
@@ -64,7 +65,7 @@ The first version of this game was built in Defold and is preserved as the git t
 
 The code calls this a parry; on screen it is always "block", which a six-year-old can read.
 
-- **Exact:** the attack is cancelled, the monster is staggered (it starts a new attack from scratch) and takes a counter hit of 5 per number used.
+- **Exact:** the attack is cancelled, the monster is staggered (it starts a new attack from scratch) and takes a counter hit of 5 per number used, plus 5 if the sum needed brackets.
 - **Close:** the attack is softened by how close the answer was, but never by more than half.
 - An attack lands for its number. An attack of 9 that nobody parried costs 9 health.
 - A monster whose attack was ignored completely gets angrier: its next attack number is 2 higher (up to three times).
@@ -73,22 +74,34 @@ The code calls this a parry; on screen it is always "block", which a six-year-ol
 
 - Tiles are used up when cast. The player may cast several equations in a turn.
 - The turn ends when the player taps **Pass**, or automatically when fewer than two tiles are left.
-- **Pass is not on screen at the start of a turn.** It takes the place of the Impossible! button once a call has been wrong that turn, so the way to pass is: say whether the number can be made, and then, if still stuck, pass. A turn cannot be given away by one stray tap, and the new button ignores taps for its first 0.7 seconds so a double tap on Impossible! cannot do it either.
+- **Pass is not on screen at the start of a turn.** It takes the place of the Unfair! button once a call has been wrong that turn, so the way to pass is: say whether the numbers are fair, and then, if still stuck, pass. A turn cannot be given away by one stray tap, and the new button ignores taps for its first 0.7 seconds so a double tap on Unfair! cannot do it either.
 - **The Pass button says what passing does.** Under the word it reads "New numbers" with an hourglass; when a monster is ready to attack it turns red, shows a claw and reads "They attack!".
 - Then each monster's countdown drops by one; any that reach zero attack. Monsters attack every two turns, and never on the first turn of a wave. At most two attacks land on the same turn.
 - Hero health is 100 and carries across the waves of a level. It is restored between levels.
 
-### Calling "Impossible!"
+### Reasonable sums
 
-Spotting that a number cannot be made is maths too, and it is the way out when the tiles left are no use.
+Plenty of sums are right but nobody would see them: `(35 ÷ 5 + 5) ÷ 4`, or `4 × 30 ÷ 24`. The game never expects one. A sum is **reasonable** when:
 
-- The **Impossible!** button sits at the left of the panel above the hint, away from Strike. It is a claim that the aimed number cannot be made exactly from the tiles left this turn.
-- **Right:** "Sharp eye!" The leftover tiles are traded for the same number of new ones, which always include an exact two-number answer for the aimed number. The monsters do not get a turn, and the button stays: a player who runs dry again later in the turn can call again. Only the tiles left are traded, so the hand keeps shrinking and the turn still ends.
+- it never divides what is in brackets, so no `÷` comes straight after a `+` or `−`. Multiplying brackets is easier to see and is allowed: `(2 + 4) × 4` is only `6 × 4` with the six still to make;
+- every `×` and `÷` is a times-table fact up to 12, or uses a one;
+- it has at most three numbers, or four if it only adds and takes away.
+
+This one rule (`src/engine/reasonable.ts`) decides what the Unfair! button accepts, what a hint may show, which misses count against the rating, and which cave riddles are asked. It never limits the player: any exact sum still lands in full, and one with brackets lands harder.
+
+### Calling "Unfair!"
+
+Spotting that the numbers left are no use is maths too, and it is the way out when they are.
+
+- The **Unfair!** button sits at the left of the panel above the hint, away from Strike. It is a claim that no reasonable sum of the tiles left this turn makes the aimed number.
+- **Right, and nothing makes it:** "Sharp eye!" The leftover tiles are traded for the same number of new ones, which always include an exact two-number answer for the aimed number. The monsters do not get a turn, and the button stays: a player who runs dry again later in the turn can call again. Only the tiles left are traded, so the hand keeps shrinking and the turn still ends.
+- **Right, but a tricky sum makes it:** "Fair enough!" The same trade, and the sum is shown ("That was a tricky one: (35÷5+5)÷4=3"). The game never says a number is impossible when it is not.
 - **Wrong:** "These numbers could make it. Look again!" Nothing is lost, but the call is used up for the turn and the button becomes Pass, so it cannot be tapped as a free check.
-- Tiles thrown away on a wrong answer still count as if they were in hand until the next right call, so wasting tiles never turns a makeable number into a right call.
-- The game looks for answers of up to four numbers. A number that needs five or more counts as impossible, in the player's favour.
+- **How it could have been done:** if the turn then ends without an exact answer, by Pass or by running out of tiles, the sum is shown before the monsters move ("You could have made it: 20÷4+1=6"). It waits until then so that a wrong call never hands over a free answer. An exact answer after the call, at any target, means nothing is shown.
+- Tiles thrown away on a wrong answer still count as if they were in hand until the next right call or exact answer, so wasting tiles never turns a makeable number into a right call. An exact answer clears them because it brings a new number, one they were never there to make.
+- The game looks for tricky sums of up to four numbers. Where only five or more would do, it says "Sharp eye!", which claims nothing about whether the number can be made.
 - Calls do not move the difficulty rating: the game itself says when one would be right (below), so a right call proves nothing.
-- How a player finds it: the addition intro explains it; a strike thrown at a number that could not be made answers "Stuck? If the number can't be made, tap Impossible!"; and a hint asked for when no answer is left says the same.
+- How a player finds it: the addition intro explains it; a strike that misses when no reasonable answer was left says "Stuck? If the numbers left are no good, tap Unfair!"; and a hint asked for then says the same.
 
 ### The dealing promise
 
@@ -97,13 +110,13 @@ Every hand contains, on separate tiles:
 - an exact two-number answer for the weakness the turn starts aimed at, and
 - an exact two-number answer for each attack landing this turn (at most two).
 
-Spare tiles first go to a three-number answer for the same weakness, then to random numbers. This is checked by a test over thousands of seeded hands.
+Spare tiles first go to a three-number answer for the same weakness, then to random numbers. In the lands that multiply, that answer is a bracket sum there to be found (`(2 + 4) × 4` beside `4 × 6`). In division it reads straight through (`16 ÷ 4 + 2` beside `24 ÷ 4`). This is checked by a test over thousands of seeded hands.
 
 ### Hints
 
 - Three free hint scrolls per level. Scrolls earned at the campfire are carried on top of those; the free ones are used first.
 - A hint lights up the whole path to the aimed number, one tile at a time. If what is already on the board cannot get there, the hint starts the equation over.
-- If no exact answer is left this turn, the game says so, points at **Impossible!**, and the scroll is not spent.
+- A hint only ever shows a reasonable sum. If none is left this turn, the game says so, points at **Unfair!**, and the scroll is not spent.
 - Nothing is revealed for free by waiting.
 
 ### Potions
@@ -126,9 +139,9 @@ Spare tiles first go to a three-number answer for the same weakness, then to ran
 
 - A player who only ever makes exact two-number sums wins the first level at least 90% of the time, even if they never parry.
 - A player who uses longer equations finishes in fewer turns.
-- A player who taps two random tiles and casts loses most of the time, and still does if they also call "Impossible!" blindly.
+- A player who taps two random tiles and casts loses most of the time, and still does if they also call "Unfair!" blindly.
 - Every level at every tier is still won at least nine times in ten by the two-number player, helmets and plus-haters included, and a player who uses longer sums gets through a helmet level in fewer turns.
-- A player who calls "Impossible!" whenever they are truly stuck finishes in about a third fewer turns than one who passes instead. That is the reward for it, in line with pillar 3.
+- A player who calls "Unfair!" whenever they are truly stuck finishes in about a third fewer turns than one who passes instead. That is the reward for it, in line with pillar 3.
 
 ## Enemies
 
@@ -196,7 +209,7 @@ There are 350 passages, fifty for each of grades 1 to 7, so a child reading five
 
 The game keeps a rating for each of the four operations and uses it to pick the size of the numbers. The method is the Elo model in [Adaptive Difficulty](ADAPTIVE_DIFFICULTY.md), fitted to hand-built levels.
 
-- **What is rated:** every cast that could have been exact with the tiles left. Exact scores 1 (0.5 if a hint was showing), one away 0.4, further 0. Casts made when no exact answer was possible are ignored.
+- **What is rated:** every exact cast, and every miss when a reasonable answer was left. Exact scores 1 (0.5 if a hint was showing), one away 0.4, further 0. A miss when only a tricky sum, or none, could have made the number is ignored.
 - **Against what:** the level's difficulty, 900 for the first step of a land rising 100 per step, shifted by 100 for the tier being played.
 - **How fast:** ratings move quickly for a new player (K = 80) and settle (K falls to 24). They stay between 400 and 2000 and drift back toward 1000 by 5% for each day away, up to thirty days.
 - **Tiers:** each battle is played gentle, standard or tough. Tough when the rating leads the level by 200 or more; gentle when it trails by 50 or more, or after two losses in a row on that level.
@@ -224,7 +237,7 @@ Opened from the title, the map and the pause button: music on/off, sounds on/off
 - **Star trail.** Stars newly won are held back from the land's counter until the map is next opened, then fly from the level that earned them into the counter, which counts up as the colour comes in.
 - **Star chests.** Under each land's title is its chest, showing progress to the next one: 5, 10 and 15 stars in that land. When it is ready it glows; tapping it opens its lock. The three chests give, in order, a pet (a small tame one of the land's monsters), the key to the land's cave, and a tile style in the land's colours, each with a potion and a hint scroll. The pet comes first so that every child meets one early: five stars is two good levels. A new style or pet is put to use at once. The pet's chest opens on "A new friend!": the pet bounds in, dancing, and is introduced by name.
 - **The lock.** Three dials, each a number, and one hand of eight tiles that holds a two-number answer for every dial on separate tiles, using the numbers of the land's first, third or fifth level. Pick a dial, build its number, tap Unlock: right opens it and uses the tiles up, wrong hands them back. There is no timer and no way to fail; "New numbers" deals again for the dials still shut.
-- **Caves ("Impossible or not?").** Beside the chest is the land's cave, opened by its key. Eight riddles: five tiles, a number and the land's signs, and the question "Can these make it?" with **Yes!** and **Impossible!**. The truth is the solver's over all five tiles, so a long answer is never marked wrong; about half are possible. After each answer the game shows one way to make the number, or says there is none. Eight right is three stars, six two, four one; the stars are kept beside the level stars and the first clear gives a potion and a scroll.
+- **Caves ("Impossible or not?").** Beside the chest is the land's cave, opened by its key. Eight riddles: five tiles, a number and the land's signs, and the question "Can these make it?" with **Yes!** and **Impossible!**. The truth is the solver's over all five tiles, so a long answer is never marked wrong; about half are possible, and a possible one always has a reasonable answer. After each answer the game shows one way to make the number, or says there is none. Eight right is three stars, six two, four one; the stars are kept beside the level stars and the first clear gives a potion and a scroll.
 - Stars earned are saved on the device and shown on the map; replaying never lowers them.
 - Everything else is saved with them: ratings, items, stories waiting, passages read, intros seen and settings. An older save that only has stars still loads.
 

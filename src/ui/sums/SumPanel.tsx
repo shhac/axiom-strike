@@ -18,7 +18,7 @@ type SumPanelProps = {
   target: number | null;
   change: (next: Board) => void;
   refuse: (why: string) => void;
-  /** What sits in the top-left and bottom-left corners, where a battle has Impossible and Hint. */
+  /** What sits in the top-left and bottom-left corners, where a battle has Unfair and Hint. */
   corner: ComponentChildren;
   below?: ComponentChildren;
   cast: { label: string; icon: string; go: () => void };

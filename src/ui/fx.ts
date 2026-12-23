@@ -37,10 +37,16 @@ const showBanner = async (text: string, ms: number) => {
 
 const toastTimer: { id: ReturnType<typeof setTimeout> | null } = { id: null };
 
-export const showToast = (text: string) => {
+const TOAST_MS = 1800;
+/** Long enough to read a whole sum. */
+const SUM_TOAST_MS = 4000;
+/** How long the monsters hold off so a sum shown at the end of a turn is seen before they move. */
+const SUM_HOLD_MS = 1500;
+
+export const showToast = (text: string, ms = TOAST_MS) => {
   toast.value = text;
   if (toastTimer.id) clearTimeout(toastTimer.id);
-  toastTimer.id = setTimeout(() => (toast.value = null), 1800);
+  toastTimer.id = setTimeout(() => (toast.value = null), ms);
 };
 
 type EventOf<T extends BattleEvent["type"]> = Extract<BattleEvent, { type: T }>;
@@ -50,10 +56,10 @@ const REJECTIONS: Record<EventOf<"rejected">["reason"], string> = {
   tooShort: "Use at least two numbers",
   noAim: "Tap a target first",
   noHints: "No hint scrolls left",
-  noExact: "No exact answer left. Tap Impossible!",
+  noExact: "These numbers are no good. Tap Unfair!",
   noPotions: "No potions left. Earn more at the campfire",
   fullHealth: "You are already at full health",
-  alreadyCalled: "No more Impossible calls this turn",
+  alreadyCalled: "No more Unfair calls this turn",
   bannedSign: "This monster hates +. Use another sign!",
 };
 
@@ -90,6 +96,12 @@ const helmetFx = (event: EventOf<"strike">, target: HTMLElement | null) => {
   if (event.helmet === "dent") float("3 numbers smash it", target, "good", 0.4);
 };
 
+/** Names what made a hit so big: brackets first, as they are the harder thing to have spotted. */
+const comboName = ({ exact, brainy, power }: EventOf<"strike">): string => {
+  if (!exact) return "";
+  return brainy ? "BRAIN POWER!" : (COMBO_NAMES[Math.min(power, 5)] ?? "");
+};
+
 const strikeFx = async (event: EventOf<"strike">) => {
   const target = enemyNode(event.enemyId);
   if (event.helmet) helmetFx(event, target);
@@ -103,7 +115,7 @@ const strikeFx = async (event: EventOf<"strike">) => {
     shake(target);
     flash(target);
     float(`-${event.damage}`, target, "damage");
-    const combo = event.exact ? COMBO_NAMES[Math.min(event.power, 5)] : "";
+    const combo = comboName(event);
     if (combo) {
       playSfx("combo", 0.8);
       float(combo, target, "good", -1.6);
@@ -122,7 +134,7 @@ const parryFeedback = (event: EventOf<"parry">, target: HTMLElement | null) => {
   if (event.exact) {
     playSfx("parry");
     petCheers();
-    float("BLOCKED!", target, "good", -1.6);
+    float(event.brainy ? "BRAIN BLOCK!" : "BLOCKED!", target, "good", -1.6);
     float(`-${event.counter}`, target, "damage");
     shake(target);
     return;
@@ -224,11 +236,25 @@ const sharpEyeFx = (event: EventOf<"sharpEye">) => {
   return cheer(620);
 };
 
+const fairEnoughFx = (event: EventOf<"fairEnough">) => {
+  playSfx("reward");
+  float("FAIR ENOUGH!", find(".tiles"), "ko", -1.2);
+  float(`${event.swapped} new numbers`, find(".tiles"), "good", 1);
+  showToast(`That was a tricky one: ${event.sum}`, SUM_TOAST_MS);
+  return cheer(620);
+};
+
 const lookAgainFx = () => {
   playSfx("miss", 0.8);
   shake(find(".tiles"), 240);
   showToast("These numbers could make it. Look again!");
   return wait(200);
+};
+
+const couldHaveFx = (event: EventOf<"couldHave">) => {
+  playSfx("page");
+  showToast(`You could have made it: ${event.sum}`, SUM_TOAST_MS);
+  return wait(SUM_HOLD_MS);
 };
 
 const waveStartFx = async (event: EventOf<"waveStart">, state: BattleState) => {
@@ -263,8 +289,12 @@ export const afterEvent = async (event: BattleEvent, state: BattleState) => {
       return;
     case "sharpEye":
       return sharpEyeFx(event);
+    case "fairEnough":
+      return fairEnoughFx(event);
     case "lookAgain":
       return lookAgainFx();
+    case "couldHave":
+      return couldHaveFx(event);
     case "deal":
       playSfx("deal", 0.6);
       return wait(120);

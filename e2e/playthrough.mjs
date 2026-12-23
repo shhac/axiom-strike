@@ -185,10 +185,10 @@ const planMove = (page, { parries = true } = {}) =>
     return { end: true, canCall: !s.called };
   }, parries);
 
-/** Calls "Impossible!" and reports whether the game agreed: "right", "wrong", or "silent" if it said nothing. */
-const callImpossible = async (page, shotOnce) => {
+/** Calls "Unfair!" and reports whether the game agreed: "right", "wrong", or "silent" if it said nothing. */
+const callUnfair = async (page, shotOnce) => {
   const before = (await readState(page)).hand.map((tile) => tile.id);
-  await tap(page, "[data-action=impossible]");
+  await tap(page, "[data-action=unfair]");
   const answered = await appears(page, "#fx .float-good, .toast");
   await shotOnce("call");
   await idle(page);
@@ -198,14 +198,14 @@ const callImpossible = async (page, shotOnce) => {
   return hand.some((tile) => !before.includes(tile.id)) ? "right" : "wrong";
 };
 
-/** Pass only appears once an Impossible call has been wrong this turn, and takes a moment to arm. */
+/** Pass only appears once an Unfair call has been wrong this turn, and takes a moment to arm. */
 const END_TURN_ARMS_MS = 800;
 
 const endTurn = async (page, shotOnce) => {
-  // A right call deals new numbers and leaves Impossible in place, so it can take more than one.
+  // A right call deals new numbers and leaves Unfair in place, so it can take more than one.
   for (const _ of [1, 2, 3, 4]) {
     if ((await page.locator("[data-action=pass]").count()) > 0) break;
-    await tap(page, "[data-action=impossible]");
+    await tap(page, "[data-action=unfair]");
     await idle(page);
   }
   await page.waitForTimeout(END_TURN_ARMS_MS);
@@ -255,7 +255,7 @@ const playTurns = async (page, shotOnce, options = {}, tally = NEW_TALLY) => {
   if (plan.done) return { ...tally, plan };
   // Out of answers: say so first, as a player would, and only then give the turn away.
   if (plan.end && plan.canCall && !options.neverCalls) {
-    const verdict = await callImpossible(page, shotOnce);
+    const verdict = await callUnfair(page, shotOnce);
     const calls = { ...tally.calls, [verdict]: tally.calls[verdict] + 1 };
     return playTurns(page, shotOnce, options, { ...tally, turns: tally.turns + 1, calls });
   }
@@ -304,7 +304,7 @@ const playLevel = async (page, prefix, open, { timed = true } = {}) => {
   }
   if (outcome.flatDefeats > 0) problems.push(`${outcome.flatDefeats} defeats had no KO burst`);
   if (outcome.unmarkedHits > 0) problems.push(`${outcome.unmarkedHits} monsters survived a hit without looking hurt`);
-  if (outcome.calls.silent > 0) problems.push(`${outcome.calls.silent} Impossible calls got no answer`);
+  if (outcome.calls.silent > 0) problems.push(`${outcome.calls.silent} Unfair calls got no answer`);
   if (errors.length) problems.push(`console errors ${JSON.stringify(errors)}`);
   if (!(perf.frames > 100)) problems.push(`only ${perf.frames} frames sampled`);
   // Taking full-resolution screenshots stalls the page, so timings only count on runs without them.
@@ -759,8 +759,7 @@ await browser.close();
 
 const problems = results.flatMap((result) => result.problems.map((problem) => `${result.name}: ${problem}`));
 const rightCalls = results.reduce((sum, result) => sum + (result.outcome?.calls.right ?? 0), 0);
-if (rightCalls === 0 && wanted("levels"))
-  problems.push("no Impossible call was ever right, so its reward was never seen");
+if (rightCalls === 0 && wanted("levels")) problems.push("no Unfair call was ever right, so its reward was never seen");
 console.log(JSON.stringify(results, null, 1));
 if (problems.length) {
   console.error("FAILED\n" + problems.join("\n"));

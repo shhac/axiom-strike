@@ -25,6 +25,7 @@ Educational math fighting game for phones/tablets (Android + iOS, landscape), ta
 - `src/engine/` — pure, seeded, no DOM. `battle.ts` is a reducer returning steps (state + event).
 - `src/engine/progress.ts` is the save (stars, ratings, items, settings) and `saveParser.ts` reads a stored one back, tolerating anything malformed; `skill.ts` the ratings and tiers; `campfire.ts` the reading rules.
 - `src/engine/board.ts` is the sum being built from a hand of tiles, shared by the battle and the mini games: `lock.ts` (star chests), `practice.ts` (target practice), `cave.ts` ("Impossible or not?"), `words.ts` (word lab).
+- `src/engine/reasonable.ts` — which right answers a child could be expected to see; `solver.ts` takes it as an option. The Unfair! call, hints, ratings and caves all go by it.
 - `src/engine/levels.ts` — six lands (`LandId`) of five levels; monster families (`OpFamily`) are a separate thing. `Level.grain` is 0.5 or 0.25 in Fraction Fields.
 - `src/content/` — intro scenes, wave taunts, reading passages, word parts, monster facts, pet and tile-style names.
 - `art-src/` — generated art sources. `slice-anim.sh` cuts the character animation sheets into the strips in `public/assets/chars/anim/`; `slice-glyphs.sh` cuts glyphs, icons and backgrounds.
