@@ -114,8 +114,9 @@ const castMove = async (page, plan, shotOnce) => {
   await tap(page, "[data-action=cast]");
   const showedDamage = await appears(page, plan.clangs ? "#fx .float-ko" : "#fx .float-damage");
   await shotOnce(`fx_${key}`);
-  const celebrated =
-    !plan.lethal || ((await appears(page, "#fx .float-ko")) && (await appears(page, "#fx .burst-star")));
+  // Watched for together: the stars are gone in a moment, and could fade while the word was being found.
+  const celebrations = plan.lethal ? ["#fx .float-ko", "#fx .burst-star"] : [];
+  const celebrated = (await Promise.all(celebrations.map((part) => appears(page, part)))).every(Boolean);
   if (plan.lethal) await shotOnce("ko");
   await idle(page);
   // A monster that took a hit and survived has to look it.
